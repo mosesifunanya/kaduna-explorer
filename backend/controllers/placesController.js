@@ -411,10 +411,19 @@ exports.searchPlaceImage = catchAsync(async (req, res) => {
     try {
       const landingResponse = await fetch(landingUrl.toString(), {
         method: "GET",
+        redirect: "follow",
         headers: {
           "User-Agent": userAgent,
-          Accept: "text/html,application/xhtml+xml",
+          Accept:
+            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
           "Accept-Language": "en-US,en;q=0.9",
+          "Cache-Control": "no-cache",
+          Pragma: "no-cache",
+          "Upgrade-Insecure-Requests": "1",
+          "Sec-Fetch-Dest": "document",
+          "Sec-Fetch-Mode": "navigate",
+          "Sec-Fetch-Site": "none",
+          "Sec-Fetch-User": "?1",
         },
         signal: tokenController.signal,
       });
@@ -422,6 +431,8 @@ exports.searchPlaceImage = catchAsync(async (req, res) => {
       console.log("[DuckDuckGo Images] Landing page:", {
         status: landingResponse.status,
         ok: landingResponse.ok,
+        finalUrl: landingResponse.url,
+        contentType: landingResponse.headers.get("content-type"),
       });
 
       if (!landingResponse.ok) {
@@ -445,10 +456,27 @@ exports.searchPlaceImage = catchAsync(async (req, res) => {
       imageSearchStage = "Reading DuckDuckGo landing-page response";
       landingHtml = await landingResponse.text();
 
+      const landingTitle =
+        landingHtml
+          .match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
+          ?.replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 160) || null;
+      const challengeIndicators = [
+        "captcha",
+        "unusual traffic",
+        "automated requests",
+        "bot detection",
+        "anomaly",
+        "challenge",
+      ].filter((term) => landingHtml.toLowerCase().includes(term));
+
       console.log("[DuckDuckGo Images] Landing page content:", {
         htmlLength: landingHtml.length,
         containsVqd: /vqd/i.test(landingHtml),
         hasCookies: Boolean(cookieHeader),
+        title: landingTitle,
+        challengeIndicators,
       });
     } finally {
       clearTimeout(tokenTimeout);
