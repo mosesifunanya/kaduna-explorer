@@ -1637,11 +1637,20 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
   }
 
   .home-hero-scribble {
-    /* Let the mobile underline use the full hero-copy width instead of
-       shrinking to 88%, so the flourish keeps its desktop-like presence. */
-    width: min(100%, 340px);
-    height: 18px;
-    margin-left: 0;
+    /* Keep the flourish close to the word instead of stretching across the
+       full mobile heading width. */
+    width: min(76%, 250px);
+    height: 13px;
+    margin: -1px 0 4px 0;
+  }
+
+  .home-hero-croc-script {
+    /* Make "Croc City" read clearly and strongly on small screens. */
+    font-family: Arial, Helvetica, sans-serif;
+    font-style: normal;
+    font-size: 0.8em;
+    font-weight: 900;
+    letter-spacing: -0.045em;
   }
 
   .home-hero-shortcuts {
