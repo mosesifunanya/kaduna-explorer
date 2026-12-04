@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/api";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 import { useAuth } from "@/components/AuthProvider";
 
 // Get a destination ID from either an object or string.
@@ -64,36 +65,36 @@ function normalizePhotos(photos) {
 }
 
 // Build multipart data for review creation and updates.
-function buildReviewFormData({
+async function buildReviewFormData({
   review,
   rating,
   destination,
   photos = [],
   removePhotoPublicIds = [],
 }) {
-  const formData = new FormData();
+  const uploadedPhotos = normalizePhotos(photos).length
+    ? await uploadImagesDirectly(normalizePhotos(photos), {
+        folder: "kaduna-explorer/reviews",
+      })
+    : [];
+  const formData = {};
 
   if (review !== undefined) {
-    formData.append("review", String(review || "").trim());
+    formData.review = String(review || "").trim();
   }
 
   if (rating !== undefined) {
-    formData.append("rating", String(Number(rating)));
+    formData.rating = String(Number(rating));
   }
 
   if (destination) {
-    formData.append("destination", String(destination));
+    formData.destination = String(destination);
   }
 
-  normalizePhotos(photos).forEach((photo) => {
-    formData.append("photos", photo);
-  });
+  formData.photos = uploadedPhotos;
 
   if (removePhotoPublicIds.length > 0) {
-    formData.append(
-      "removePhotoPublicIds",
-      JSON.stringify(removePhotoPublicIds),
-    );
+    formData.removePhotoPublicIds = JSON.stringify(removePhotoPublicIds);
   }
 
   return formData;
@@ -368,7 +369,7 @@ export default function useDestinationReviews(
       setSuccessMessage("");
 
       try {
-        const body = buildReviewFormData({
+        const body = await buildReviewFormData({
           review: trimmedReview,
           rating: numericRating,
           destination: targetDestination,
@@ -458,7 +459,7 @@ export default function useDestinationReviews(
       setSuccessMessage("");
 
       try {
-        const body = buildReviewFormData({
+        const body = await buildReviewFormData({
           review: trimmedReview,
           rating: numericRating,
           photos: updates.photos || [],

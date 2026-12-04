@@ -3,7 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Home, Search, CalendarDays, Bookmark, UserRound } from "lucide-react";
+import {
+  Home,
+  Search,
+  CalendarDays,
+  Store,
+  UserRound,
+  Bookmark,
+} from "lucide-react";
 
 import { useAuth } from "@/components/AuthProvider";
 import { useRouteTransition } from "@/components/RouteTransitionProvider";
@@ -28,10 +35,32 @@ const navigationItems = [
     key: "events",
   },
   {
+    label: "Market",
+    icon: Store,
+    href: "/marketplace",
+    key: "marketplace",
+  },
+];
+
+const marketplaceNavigationItems = [
+  { label: "Home", icon: Home, href: "/marketplace", key: "marketplace-home" },
+  {
+    label: "Products",
+    icon: Search,
+    href: "/marketplace/products",
+    key: "marketplace-explore",
+  },
+  {
+    label: "Stores",
+    icon: Store,
+    href: "/marketplace/stores",
+    key: "marketplace-stores",
+  },
+  {
     label: "Saved",
     icon: Bookmark,
     href: "/dashboard/saved",
-    key: "saved",
+    key: "marketplace-saved",
   },
 ];
 
@@ -42,6 +71,7 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
 
   const { user, authStatus } = useAuth();
   const { startNavigation } = useRouteTransition();
+  const isMarketplace = pathname.startsWith("/marketplace");
 
   const [hasMounted, setHasMounted] = useState(false);
   const [imageError, setImageError] = useState(false);
@@ -70,6 +100,7 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
 
   function isActive(key) {
     if (key === "home") return pathname === "/";
+    if (key === "marketplace-home") return pathname === "/marketplace";
 
     if (key === "explore") {
       return pathname.startsWith("/explore");
@@ -79,9 +110,13 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
       return pathname.startsWith("/events");
     }
 
-    if (key === "saved") {
-      return pathname.startsWith("/dashboard/saved");
+    if (key === "marketplace") {
+      return pathname.startsWith("/marketplace");
     }
+    if (key === "marketplace-stores")
+      return pathname.startsWith("/marketplace/stores");
+    if (key === "marketplace-saved")
+      return pathname.startsWith("/dashboard/saved");
 
     return false;
   }
@@ -93,7 +128,13 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
   const profileHref =
     hasMounted && authStatus === "authenticated" && user
       ? "/dashboard"
-      : "/login";
+      : isMarketplace
+        ? "/login?returnTo=%2Fmarketplace"
+        : "/login";
+
+  const activeNavigationItems = isMarketplace
+    ? marketplaceNavigationItems
+    : navigationItems;
 
   function handleNavigation(event, key, href) {
     event.preventDefault();
@@ -127,11 +168,46 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed inset-x-0 bottom-0 z-40 w-full pb-[env(safe-area-inset-bottom)] sm:hidden"
+      className={`marketplace-bottom-nav fixed inset-x-0 bottom-0 z-40 w-full pb-[env(safe-area-inset-bottom)] sm:hidden`}
     >
-      <div className="grid w-full grid-cols-5 items-center border-t border-[#E6EAE5] bg-white px-1 py-2 shadow-[0_-4px_24px_rgba(16,60,42,0.12)]">
-        {navigationItems.map(({ label, icon: Icon, href, key }) => {
-          const active = isActive(key);
+      <div
+        className={`grid w-full grid-cols-5 items-center border-t px-1 py-2 shadow-[0_-4px_24px_rgba(16,60,42,0.12)] ${
+          isMarketplace
+            ? "marketplace-bottom-nav-inner border-[#dce8dc] bg-[#fffdf5]"
+            : "border-[#E6EAE5] bg-white"
+        }`}
+      >
+        {activeNavigationItems.map(({ label, icon: Icon, href, key }) => {
+          const active =
+            key === "home"
+              ? pathname === "/"
+              : key === "marketplace-home"
+                ? pathname === "/marketplace"
+                : key === "marketplace-explore"
+                  ? pathname.startsWith("/marketplace/products")
+                  : isActive(key);
+
+          const itemClass = `relative flex min-w-0 flex-col items-center justify-center gap-1.5 py-1.5 transition-colors duration-200 ${
+            active ? "text-[#FFBD00]" : "text-[#103C2A]"
+          }`;
+          const itemContent = (
+            <>
+              <Icon
+                size={27}
+                strokeWidth={active ? 2.7 : 2.2}
+                fill={active && key === "home" ? "currentColor" : "none"}
+                aria-hidden="true"
+              />
+              <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#103C2A]">
+                {label}
+              </span>
+              <span
+                className={`absolute bottom-[-3px] h-[4px] w-3/4 rounded-full bg-[#FFBD00] transition-all duration-200 ${
+                  active ? "scale-100 opacity-100" : "scale-75 opacity-0"
+                }`}
+              />
+            </>
+          );
 
           return (
             <Link
@@ -139,26 +215,9 @@ export default function MobileBottomNavigation({ activeNav, onNavigate }) {
               href={href}
               aria-current={active ? "page" : undefined}
               onClick={(event) => handleNavigation(event, key, href)}
-              className={`relative flex min-w-0 flex-col items-center justify-center gap-1.5 py-1.5 transition-colors duration-200 ${
-                active ? "text-[#FFBD00]" : "text-[#103C2A]"
-              }`}
+              className={itemClass}
             >
-              <Icon
-                size={27}
-                strokeWidth={active ? 2.7 : 2.2}
-                fill={active && key === "home" ? "currentColor" : "none"}
-                aria-hidden="true"
-              />
-
-              <span className="text-[10px] font-extrabold uppercase tracking-wide text-[#103C2A]">
-                {label}
-              </span>
-
-              <span
-                className={`absolute bottom-[-3px] h-[4px] w-3/4 rounded-full bg-[#FFBD00] transition-all duration-200 ${
-                  active ? "scale-100 opacity-100" : "scale-75 opacity-0"
-                }`}
-              />
+              {itemContent}
             </Link>
           );
         })}

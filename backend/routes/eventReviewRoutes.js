@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
   getAllEventReviews,
+  getMyEventReviews,
   getEventReview,
   createEventReview,
   updateEventReview,
@@ -42,6 +43,9 @@ router.delete(
 // ============================================
 // PUBLIC AND USER REVIEW ROUTES
 // ============================================
+
+// User's own event-review history must be registered before /:id.
+router.get("/me", protect, getMyEventReviews);
 
 // Get approved reviews or submit a review.
 router.route("/").get(getAllEventReviews).post(protect, createEventReview);

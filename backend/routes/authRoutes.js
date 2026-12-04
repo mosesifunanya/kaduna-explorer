@@ -20,7 +20,6 @@ const {
 } = require("../controllers/authController");
 
 const { protect, restrictTo } = require("../middleware/authMiddleware");
-const uploadMiddleware = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -59,7 +58,8 @@ router.post("/forgotPassword", passwordResetLimiter, forgotPassword);
 router.patch("/resetPassword/:token", passwordResetLimiter, resetPassword);
 
 // Protected authentication routes
-router.post("/logout", protect, logout);
+// Logout is public/idempotent so it can clear an expired or invalid cookie.
+router.post("/logout", logout);
 router.patch("/updatePassword", protect, updatePassword);
 
 // Current user's account
@@ -68,12 +68,7 @@ router.patch("/updateMe", protect, updateMe);
 
 // Upload the authenticated user's profile photo.
 // This must appear before the generic "/:id" route.
-router.patch(
-  "/updateMyPhoto",
-  protect,
-  uploadMiddleware.single("photo"),
-  uploadMyPhoto,
-);
+router.patch("/updateMyPhoto", protect, uploadMyPhoto);
 
 router.delete("/deactivateMe", protect, deactivateMe);
 

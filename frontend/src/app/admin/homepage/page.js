@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 
 const EMPTY_IMAGE = () => ({
   url: "",
@@ -371,14 +372,12 @@ export default function HomepageManagementPage() {
     }));
 
   const choose = (key, file) => {
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Only JPG, PNG and WebP files are allowed.");
-
-      return;
-    }
-
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Each image must be 5 MB or smaller.");
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(
+        file.type,
+      )
+    ) {
+      setError("Only JPG, PNG, WebP and AVIF files are allowed.");
 
       return;
     }
@@ -524,23 +523,46 @@ export default function HomepageManagementPage() {
         contact: data.contact,
       };
 
-      const body = new FormData();
-
-      body.append("content", JSON.stringify(content));
-
+      const uploadEntries = [];
       for (const item of data.categories) {
         const slug = slugify(item.slug || item.name);
-
-        if (pending[item._localKey]) {
-          body.append(`categoryImage_${slug}`, pending[item._localKey]);
-        }
+        if (pending[item._localKey])
+          uploadEntries.push({
+            key: `categoryImage_${slug}`,
+            file: pending[item._localKey],
+          });
       }
-
       for (const [index, item] of data.about.gallery.entries()) {
-        if (pending[item._localKey]) {
-          body.append(`aboutImage_${index}`, pending[item._localKey]);
-        }
+        if (pending[item._localKey])
+          uploadEntries.push({
+            key: `aboutImage_${index}`,
+            file: pending[item._localKey],
+          });
       }
+      const uploaded = await uploadImagesDirectly(
+        uploadEntries.map((entry) => entry.file),
+        { folder: "kaduna-explorer/homepage" },
+      );
+      const imageAssets = Object.fromEntries(
+        uploadEntries.map((entry, index) => [entry.key, uploaded[index]]),
+      );
+      const contentWithUploadedImages = { ...content };
+      contentWithUploadedImages.categories = content.categories.map((item) => ({
+        ...item,
+        image: imageAssets[`categoryImage_${item.slug}`] || item.image,
+      }));
+      contentWithUploadedImages.about = {
+        ...content.about,
+        gallery: content.about.gallery.map((item, index) =>
+          imageAssets[`aboutImage_${index}`]
+            ? { ...item, ...imageAssets[`aboutImage_${index}`] }
+            : item,
+        ),
+      };
+      const body = {
+        content: JSON.stringify(contentWithUploadedImages),
+        imageAssets: JSON.stringify(imageAssets),
+      };
 
       const result = await apiRequest("homepage/admin", {
         method: "PATCH",

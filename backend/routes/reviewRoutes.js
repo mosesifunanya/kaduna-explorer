@@ -2,6 +2,7 @@ const express = require("express");
 
 const {
   getAllReviews,
+  getMyReviews,
   getReview,
   createReview,
   updateReview,
@@ -11,15 +12,13 @@ const {
 
 const { protect, restrictTo } = require("../middleware/authMiddleware");
 
-const upload = require("../middleware/uploadMiddleware");
-
 const router = express.Router({ mergeParams: true });
 
+// The authenticated user's review history must be matched before the /:id route.
+router.get("/me", protect, getMyReviews);
+
 // Get all reviews or create a review.
-router
-  .route("/")
-  .get(getAllReviews)
-  .post(protect, upload.array("photos"), createReview);
+router.route("/").get(getAllReviews).post(protect, createReview);
 
 // Admin-only review deletion.
 router
@@ -30,7 +29,7 @@ router
 router
   .route("/:id")
   .get(getReview)
-  .patch(protect, upload.array("photos"), updateReview)
+  .patch(protect, updateReview)
   .delete(protect, deleteReview);
 
 module.exports = router;

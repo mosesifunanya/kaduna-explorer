@@ -29,6 +29,7 @@ import {
   Landmark,
   Users,
   Store,
+  ShoppingBag,
   Plus,
   Minus,
   Heart,
@@ -205,6 +206,90 @@ function Reveal({ children, className = "", delay = 0 }) {
   );
 }
 
+/*
+ * A category card becomes visible only after its own image has downloaded
+ * and decoded. This keeps the image, heading and description in one reveal.
+ */
+function HomeCategoryCard({ category, onClick, index = 0 }) {
+  const imageUrl = getDestinationImageUrl(category?.image);
+  const [readyImageUrl, setReadyImageUrl] = useState("");
+  const [failedImageUrl, setFailedImageUrl] = useState("");
+
+  const imageReady =
+    !imageUrl || readyImageUrl === imageUrl || failedImageUrl === imageUrl;
+
+  const markImageReady = async (event) => {
+    const image = event.currentTarget;
+
+    try {
+      if (typeof image.decode === "function") {
+        await image.decode();
+      }
+    } catch {
+      // A failed image should not leave its category text hidden forever.
+    }
+
+    setReadyImageUrl(imageUrl);
+  };
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-busy={!imageReady}
+      className="home-category-card group !m-0 flex h-full w-full flex-col appearance-none !rounded-none !border-0 !bg-transparent !p-0 !text-left !shadow-none"
+      style={{
+        background: "transparent",
+        backgroundColor: "transparent",
+        border: "none",
+        boxShadow: "none",
+        padding: 0,
+      }}
+    >
+      <div
+        className="home-category-card-content flex h-full w-full flex-col"
+        style={{
+          opacity: imageReady ? 1 : 0,
+          transition: "opacity 280ms ease",
+        }}
+      >
+        {imageUrl && (
+          <div className="home-category-image relative aspect-[1.6/1] w-full overflow-hidden rounded-[17px] border-0 bg-gradient-to-br from-[#f7d65b] via-[#e9bd22] to-[#cfa51c] shadow-[0_5px_14px_rgba(64,48,0,0.12)] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_13px_25px_rgba(64,48,0,0.2)] sm:rounded-[20px]">
+            {failedImageUrl !== imageUrl && (
+              <img
+                src={getCloudinaryImageUrl(imageUrl, 640)}
+                srcSet={getCloudinaryImageSrcSet(imageUrl)}
+                sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 260px"
+                alt={category.image?.alt || category.name}
+                loading={index < 3 ? "eager" : "lazy"}
+                fetchPriority={index < 3 ? "high" : "auto"}
+                decoding="async"
+                onLoad={markImageReady}
+                onError={() => setFailedImageUrl(imageUrl)}
+                className="h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-105"
+                style={{ opacity: imageReady ? 1 : 0 }}
+              />
+            )}
+          </div>
+        )}
+
+        <h3 className="home-category-card-title mt-2.5 inline-flex w-fit max-w-full flex-col text-[13px] font-black leading-tight tracking-[-0.035em] text-[#080B08] sm:mt-3 sm:text-[15px] lg:text-base">
+          <span>{category.name}</span>
+          <span
+            aria-hidden="true"
+            className="home-category-card-underline mt-1 h-[3px] w-full origin-left rounded-full bg-[#17613D]"
+          />
+        </h3>
+
+        <p className="mt-1.5 w-full text-[11px] font-medium leading-[1.4] text-[#17251B] sm:text-[13px] sm:leading-[1.4]">
+          {category.description ||
+            "Discover places and experiences across Kaduna."}
+        </p>
+      </div>
+    </button>
+  );
+}
+
 export default function Home() {
   const router = useRouter();
   const { startNavigation } = useRouteTransition();
@@ -296,7 +381,7 @@ export default function Home() {
     });
 
     return () => observer.disconnect();
-  }, [homepage, destinations, reviews]);
+  }, [homepage, homepageLoading, destinations, reviews]);
 
   /* LOAD ADMIN-MANAGED HOMEPAGE CONTENT */
 
@@ -793,6 +878,12 @@ export default function Home() {
 
             display: none;
 
+          }
+
+          /* Slightly reduce the decorative Kaduna landscape on phones only. */
+          .home-kaduna-mobile-landscape {
+            width: 92% !important;
+            margin: 4px auto 0 !important;
           }
 
         }
@@ -1314,8 +1405,13 @@ export default function Home() {
 
         /* Mobile layout for Discover Kaduna, featured destinations and guest reviews. */
         @media (max-width: 639px) {
+          /* Tighten the transition between the Kaduna illustration and Discover section. */
+          .home-categories {
+            padding-bottom: 6px !important;
+          }
+
           .home-discover {
-            padding: 14px 12px 22px;
+            padding: 6px 12px 22px !important;
             background: #FFF1BD;
           }
 
@@ -1790,6 +1886,8 @@ export default function Home() {
                 icon: Landmark,
                 filter: "cultural-experiences",
               },
+              { label: "Marketplace", icon: ShoppingBag, href: "/marketplace" },
+              { label: "Stores", icon: Store, href: "/marketplace/stores" },
             ].map(({ label, icon: Icon, filter, href }) => (
               <button
                 key={label}
@@ -1931,67 +2029,215 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-5 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-5 xl:gap-x-6">
-              {categoriesForDisplay.slice(0, 6).map((category, index) => (
-                <Reveal
-                  key={category._id || category.slug || category.name}
-                  delay={index * 75}
-                  className="h-full"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const categoryKey = String(
-                        category.slug || category.name || "",
-                      ).toLowerCase();
+            <div
+              className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 sm:gap-y-5 lg:grid-cols-3 lg:gap-x-5 lg:gap-y-5 xl:gap-x-6"
+              aria-busy={
+                homepageLoading && !Array.isArray(homepage?.categories)
+              }
+            >
+              {homepageLoading && !Array.isArray(homepage?.categories)
+                ? Array.from({ length: 6 }, (_, index) => (
+                    <div
+                      key={`category-skeleton-${index}`}
+                      className="space-y-3"
+                      aria-hidden="true"
+                    >
+                      <div className="aspect-[1.6/1] w-full animate-pulse rounded-[17px] bg-[#e9bd22]/35 sm:rounded-[20px]" />
+                      <div className="h-3 w-2/3 animate-pulse rounded-full bg-[#17613D]/15" />
+                      <div className="h-2.5 w-full animate-pulse rounded-full bg-[#17251B]/10" />
+                    </div>
+                  ))
+                : categoriesForDisplay.slice(0, 6).map((category, index) => (
+                    <Reveal
+                      key={category._id || category.slug || category.name}
+                      delay={index * 75}
+                      className="h-full"
+                    >
+                      <HomeCategoryCard
+                        category={category}
+                        index={index}
+                        onClick={() => {
+                          const categoryKey = String(
+                            category.slug || category.name || "",
+                          ).toLowerCase();
 
-                      if (categoryKey.includes("event")) {
-                        navigateTo("/events");
-                        return;
-                      }
+                          if (categoryKey.includes("event")) {
+                            navigateTo("/events");
+                            return;
+                          }
 
-                      selectCategory(category.slug || category.name);
-                    }}
-                    className="home-category-card group !m-0 flex h-full w-full flex-col appearance-none !rounded-none !border-0 !bg-transparent !p-0 !text-left !shadow-none"
-                    style={{
-                      background: "transparent",
-                      backgroundColor: "transparent",
-                      border: "none",
-                      boxShadow: "none",
-                      padding: 0,
-                    }}
-                  >
-                    {category.image?.url && (
-                      <div className="home-category-image relative aspect-[1.6/1] w-full overflow-hidden rounded-[17px] border-0 bg-transparent shadow-[0_5px_14px_rgba(64,48,0,0.12)] transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_13px_25px_rgba(64,48,0,0.2)] sm:rounded-[20px]">
-                        <img
-                          src={getCloudinaryImageUrl(category.image.url, 640)}
-                          srcSet={getCloudinaryImageSrcSet(category.image.url)}
-                          sizes="(max-width: 639px) 45vw, (max-width: 1023px) 30vw, 260px"
-                          alt={category.image.alt || category.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                        />
-                      </div>
-                    )}
-
-                    <h3 className="home-category-card-title mt-2.5 inline-flex w-fit max-w-full flex-col text-[13px] font-black leading-tight tracking-[-0.035em] text-[#080B08] sm:mt-3 sm:text-[15px] lg:text-base">
-                      <span>{category.name}</span>
-
-                      <span
-                        aria-hidden="true"
-                        className="home-category-card-underline mt-1 h-[3px] w-full origin-left rounded-full bg-[#17613D]"
+                          selectCategory(category.slug || category.name);
+                        }}
                       />
-                    </h3>
-
-                    <p className="mt-1.5 w-full text-[11px] font-medium leading-[1.4] text-[#17251B] sm:text-[13px] sm:leading-[1.4]">
-                      {category.description ||
-                        "Discover places and experiences across Kaduna."}
-                    </p>
-                  </button>
-                </Reveal>
-              ))}
+                    </Reveal>
+                  ))}
             </div>
+
+            {/* Inline Kaduna landscape illustration for mobile and iPad. */}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 760 190"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="home-kaduna-mobile-landscape mt-5 block h-auto w-full lg:hidden"
+              preserveAspectRatio="xMidYMid meet"
+            >
+              <defs>
+                <linearGradient
+                  id="kaduna-landscape-sun"
+                  x1="380"
+                  y1="18"
+                  x2="380"
+                  y2="155"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="#FFF2A6" stopOpacity=".9" />
+                  <stop offset="1" stopColor="#FFF2A6" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient
+                  id="kaduna-mountain-highlight"
+                  x1="160"
+                  y1="52"
+                  x2="280"
+                  y2="146"
+                  gradientUnits="userSpaceOnUse"
+                >
+                  <stop stopColor="#398B43" />
+                  <stop offset="1" stopColor="#17613D" />
+                </linearGradient>
+              </defs>
+
+              {/* Warm sunset arc behind the Kaduna hills. */}
+              <path
+                d="M235 143C250 70 310 24 380 24C450 24 510 70 525 143"
+                fill="url(#kaduna-landscape-sun)"
+              />
+
+              {/* Distant rolling ridges. */}
+              <path
+                d="M18 145L83 112L128 119L177 88L221 111L269 91L318 126L365 112L411 130L463 104L516 119L565 93L621 119L681 105L742 143"
+                fill="#2B783C"
+                opacity=".82"
+              />
+              <path
+                d="M20 145L83 112L128 119L177 88L221 111L269 91L318 126L365 112L411 130L463 104L516 119L565 93L621 119L681 105L742 143"
+                stroke="#07552F"
+                strokeWidth="5"
+                strokeLinejoin="round"
+              />
+
+              {/* Foreground mountain range with layered slopes and ridgeline highlights. */}
+              <path
+                d="M24 151L102 111L151 78L190 98L250 45L301 91L345 83L401 131L450 115L500 143L24 151Z"
+                fill="url(#kaduna-mountain-highlight)"
+              />
+              <path
+                d="M24 151L102 111L151 78L190 98L250 45L301 91L345 83L401 131L450 115L500 143"
+                stroke="#07552F"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M87 132L151 78L179 105L250 45L274 91L301 91"
+                stroke="#A7C94C"
+                strokeWidth="7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M190 98L250 45L238 91L274 91L301 112"
+                stroke="#D2D96A"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M42 145L102 121L139 128L190 98L220 119L250 106L292 132"
+                stroke="#0B5A32"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M307 132L345 83L369 119L401 131L430 123L464 143"
+                stroke="#0B5A32"
+                strokeWidth="5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+
+              {/* Kaduna-inspired historic city gate, centered in the scene. */}
+              <path
+                d="M391 151V103L402 94V78H414V91H432V78H444V94L455 103V151H391Z"
+                fill="#F5C900"
+                stroke="#07552F"
+                strokeWidth="6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M410 151V128C410 115 418 107 423 107C429 107 437 115 437 128V151"
+                fill="#07552F"
+              />
+              <path
+                d="M402 111H411V119H402ZM435 111H444V119H435Z"
+                fill="#07552F"
+              />
+              <path
+                d="M418 95V86H428V95"
+                stroke="#07552F"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M398 101H448"
+                stroke="#07552F"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+
+              {/* Acacia tree with a broad, natural canopy. */}
+              <path
+                d="M641 151C645 133 644 116 640 101M640 123L618 101M642 119L666 94M640 107L630 82M642 108L657 77"
+                stroke="#07552F"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
+              <path
+                d="M575 86C588 73 607 70 623 77C635 59 661 57 678 72C699 64 721 76 724 91C707 103 687 105 669 98C651 108 629 105 615 96C600 101 583 97 575 86Z"
+                fill="#17613D"
+              />
+              <path
+                d="M584 84C603 74 618 79 630 86C645 69 664 69 679 81C696 76 710 82 717 90C697 98 681 94 668 91C649 101 632 96 619 91C605 96 593 92 584 84Z"
+                fill="#398B43"
+              />
+              <path
+                d="M594 86C611 82 623 88 635 91M633 82C648 76 664 78 678 86M670 88C686 83 700 86 710 91"
+                stroke="#A7C94C"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+
+              {/* Layered ground contours to anchor the illustration. */}
+              <path
+                d="M16 153C115 148 190 158 282 153C367 148 437 151 517 153C604 155 682 149 744 153"
+                stroke="#07552F"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
+              <path
+                d="M90 166C181 157 258 163 337 160M459 165C535 157 628 158 704 165"
+                stroke="#17613D"
+                strokeWidth="4"
+                strokeLinecap="round"
+              />
+              <path
+                d="M270 177C341 166 418 167 486 173"
+                stroke="#A7C94C"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            </svg>
           </div>
         </div>
       </section>
@@ -2188,6 +2434,11 @@ export default function Home() {
                             : "lg:col-span-1"
                         }`}
                       >
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-x-0 bottom-0 z-[5] h-[38%] bg-gradient-to-t from-black/45 via-black/15 to-transparent"
+                        />
+
                         <Link
                           href={destinationHref}
                           aria-label={`Explore ${destination.name || "destination"}`}
@@ -2211,11 +2462,6 @@ export default function Home() {
                               <Mountain size={38} className="text-white/70" />
                             </div>
                           )}
-
-                          <div
-                            aria-hidden="true"
-                            className="absolute inset-0 bg-gradient-to-t from-[#06291D]/95 via-[#06291D]/15 to-transparent"
-                          />
                         </Link>
 
                         {isMain && (

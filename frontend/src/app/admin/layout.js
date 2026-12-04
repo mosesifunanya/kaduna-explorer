@@ -8,6 +8,7 @@ import {
   LayoutDashboard,
   MapPin,
   CalendarDays,
+  Megaphone,
   Star,
   Users,
   Settings,
@@ -24,6 +25,12 @@ import {
   Sun,
   Moon,
   Monitor,
+  Store,
+  ImagePlus,
+  CreditCard,
+  Flag,
+  MessageCircle,
+  Globe,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthProvider";
@@ -36,6 +43,46 @@ const navigation = [
   { label: "Homepage", href: "/admin/homepage", icon: Home },
   { label: "Destinations", href: "/admin/destinations", icon: MapPin },
   { label: "Events", href: "/admin/events", icon: CalendarDays },
+  {
+    label: "Marketplace Sellers",
+    href: "/admin/marketplace-sellers",
+    icon: Store,
+  },
+  {
+    label: "Product Moderation",
+    href: "/admin/marketplace-products",
+    icon: ShieldCheck,
+  },
+  {
+    label: "Subscription Management",
+    href: "/admin/marketplace-subscriptions",
+    icon: CreditCard,
+  },
+  {
+    label: "Marketplace Reports",
+    href: "/admin/marketplace-reports",
+    icon: Flag,
+  },
+  {
+    label: "Marketplace Reviews",
+    href: "/admin/marketplace-reviews",
+    icon: MessageCircle,
+  },
+  {
+    label: "Marketplace Settings",
+    href: "/admin/marketplace-settings",
+    icon: Globe,
+  },
+  {
+    label: "Explore by Mood",
+    href: "/admin/marketplace-mood-categories",
+    icon: ImagePlus,
+  },
+  {
+    label: "Marketplace Ads",
+    href: "/admin/marketplace-advertisements",
+    icon: Megaphone,
+  },
   { label: "Reviews", href: "/admin/reviews", icon: Star },
   { label: "Users", href: "/admin/users", icon: Users },
   { label: "Settings", href: "/admin/settings", icon: Settings },
@@ -78,6 +125,22 @@ function getPageTitle(pathname) {
     return "Events";
   }
 
+  if (pathname.startsWith("/admin/marketplace-sellers"))
+    return "Marketplace Seller Applications";
+  if (pathname.startsWith("/admin/marketplace-products"))
+    return "Marketplace Product Moderation";
+  if (pathname.startsWith("/admin/marketplace-subscriptions"))
+    return "Subscription Management";
+  if (pathname.startsWith("/admin/marketplace-reports"))
+    return "Marketplace Reports";
+  if (pathname.startsWith("/admin/marketplace-reviews"))
+    return "Marketplace Product Reviews";
+  if (pathname.startsWith("/admin/marketplace-settings"))
+    return "Marketplace Settings";
+  if (pathname.startsWith("/admin/marketplace-mood-categories"))
+    return "Explore by Mood Categories";
+  if (pathname.startsWith("/admin/marketplace-advertisements"))
+    return "Marketplace Advertisements";
   if (pathname.startsWith("/admin/reviews")) return "Reviews";
   if (pathname.startsWith("/admin/users")) return "Users";
   if (pathname.startsWith("/admin/settings")) return "Settings";
@@ -437,6 +500,8 @@ function AdminLayoutContent({ children }) {
     if (loggingOut) return;
 
     setLoggingOut(true);
+    // Immediately clear the shared account state before waiting for the API.
+    setAuthenticatedUser(null);
 
     try {
       await apiRequest("users/logout", { method: "POST" });
@@ -452,7 +517,6 @@ function AdminLayoutContent({ children }) {
         // Continue to the login page.
       }
 
-      setAuthenticatedUser(null);
       router.replace("/login");
       router.refresh();
     }

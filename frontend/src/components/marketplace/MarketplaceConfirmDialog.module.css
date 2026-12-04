@@ -1,0 +1,148 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 25, 19, 0.62);
+  backdrop-filter: blur(7px);
+  animation: keFade 0.18s ease both;
+}
+.dialog {
+  position: relative;
+  width: min(100%, 440px);
+  padding: 30px;
+  border: 1px solid rgba(35, 71, 49, 0.12);
+  border-radius: 22px;
+  background: var(--marketplace-card, #fffdf7);
+  color: var(--marketplace-text, #193326);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+  animation: keRise 0.22s ease both;
+}
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.close:hover {
+  background: rgba(30, 70, 45, 0.08);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 18px;
+  border-radius: 15px;
+  background: rgba(39, 105, 67, 0.11);
+  color: #286b45;
+}
+.icon.danger {
+  background: rgba(190, 65, 45, 0.11);
+  color: #b53c2b;
+}
+.dialog h2 {
+  margin: 0 36px 9px 0;
+  font-size: 1.35rem;
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+.dialog p {
+  margin: 0;
+  color: var(--marketplace-muted, #66756b);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 27px;
+}
+.actions button {
+  min-height: 44px;
+  padding: 0 17px;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease,
+    opacity 0.18s ease;
+}
+.actions button:active {
+  transform: scale(0.98);
+}
+.actions button:disabled,
+.close:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.cancel {
+  border: 1px solid rgba(40, 75, 52, 0.18);
+  background: transparent;
+  color: inherit;
+}
+.confirm {
+  border: 1px solid #245d3b;
+  background: #245d3b;
+  color: white;
+}
+.confirmDanger {
+  border-color: #b53c2b;
+  background: #b53c2b;
+}
+@keyframes keFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes keRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (max-width: 520px) {
+  .backdrop {
+    align-items: end;
+    padding: 12px;
+  }
+  .dialog {
+    width: 100%;
+    padding: 25px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 16px 16px;
+  }
+  .actions button {
+    flex: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .dialog {
+    animation: none;
+  }
+  .actions button {
+    transition: none;
+  }
+}

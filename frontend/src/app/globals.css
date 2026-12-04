@@ -139,6 +139,24 @@ body {
   text-rendering: optimizeLegibility;
 }
 
+/* Prevent a light body canvas from flashing before themed route content paints. */
+html[data-marketplace-theme="dark"] {
+  color-scheme: dark;
+  background: #14251f;
+}
+html[data-marketplace-theme="dark"] body {
+  background: #14251f;
+  color: #f3f1e8;
+}
+html[data-admin-theme="dark"] {
+  color-scheme: dark;
+  background: #0b1511;
+}
+html[data-admin-theme="dark"] body:has(.admin-shell) {
+  background: #0b1511;
+  color: #e5eee8;
+}
+
 button,
 a,
 input,
@@ -1589,8 +1607,8 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
     flex-direction: column;
     height: auto;
     min-height: 0;
-    /* Give the mobile hero more vertical breathing room before Start Exploring. */
-    padding-bottom: 95px;
+    /* Remove the oversized mobile gap so Start Exploring sits closer to the hero. */
+    padding-bottom: 12px;
   }
 
   .home-hero-content {
@@ -1979,7 +1997,7 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
   }
 }
 
-/* Desktop hero alignment: align the copy block with the shortcut grid. */
+/* Desktop hero alignment: keep the copy clear of the shortcut grid. */
 @media (min-width: 1024px) {
   #home .home-hero-copy {
     margin-left: clamp(-28px, -1.8vw, -18px) !important;
@@ -1988,6 +2006,11 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
   #home .home-hero-copy > p {
     border-left: 0 !important;
     padding-left: 0 !important;
+  }
+
+  /* Move the quick links lower so they no longer overlap the Explore CTA. */
+  #home .home-hero-shortcuts {
+    bottom: 10px !important;
   }
 }
 
@@ -2030,5 +2053,224 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
 @media (max-width: 380px) {
   #home .home-hero-shortcut span {
     font-size: 12px !important;
+  }
+}
+
+/* Kaduna Explorer premium global notifications */
+[data-sonner-toaster] {
+  --width: 380px !important;
+  font-family: var(--font-inter), Arial, sans-serif !important;
+  z-index: 99999 !important;
+}
+[data-sonner-toast].ke-toast {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 38px minmax(0, 1fr) 22px !important;
+  align-items: start !important;
+  gap: 12px !important;
+  min-height: 76px !important;
+  padding: 16px 15px !important;
+  overflow: hidden !important;
+  border: 1px solid rgba(16, 60, 42, 0.12) !important;
+  border-radius: 19px !important;
+  background: rgba(255, 255, 255, 0.97) !important;
+  color: #173b2c !important;
+  box-shadow:
+    0 18px 50px rgba(11, 37, 27, 0.16),
+    0 3px 10px rgba(11, 37, 27, 0.07) !important;
+  backdrop-filter: blur(18px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.35) !important;
+  transition:
+    transform 0.24s ease,
+    box-shadow 0.24s ease !important;
+}
+[data-sonner-toast].ke-toast:hover {
+  transform: translateY(-2px) !important;
+  box-shadow: 0 22px 58px rgba(11, 37, 27, 0.2) !important;
+}
+[data-sonner-toast].ke-toast::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: #1b8b58;
+}
+[data-sonner-toast].ke-toast-success [data-icon] {
+  display: grid !important;
+  place-items: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 13px !important;
+  color: #16834e !important;
+  background: #e8f6ed !important;
+}
+[data-sonner-toast].ke-toast-error::before {
+  background: #dc5149;
+}
+[data-sonner-toast].ke-toast-error [data-icon] {
+  color: #c83f38 !important;
+  background: #fff0ee !important;
+}
+[data-sonner-toast].ke-toast-warning::before {
+  background: #d69a20;
+}
+[data-sonner-toast].ke-toast-warning [data-icon] {
+  color: #a9770e !important;
+  background: #fff6df !important;
+}
+[data-sonner-toast].ke-toast-info::before {
+  background: #3978a7;
+}
+[data-sonner-toast].ke-toast-info [data-icon] {
+  color: #28668f !important;
+  background: #edf5fb !important;
+}
+[data-sonner-toast] .ke-toast-title {
+  display: block !important;
+  margin: 1px 0 3px !important;
+  color: #173b2c !important;
+  font-size: 14px !important;
+  font-weight: 750 !important;
+  line-height: 1.35 !important;
+  letter-spacing: -0.01em !important;
+}
+[data-sonner-toast] .ke-toast-description {
+  color: #66786e !important;
+  font-size: 12.5px !important;
+  font-weight: 450 !important;
+  line-height: 1.5 !important;
+}
+[data-sonner-toast] .ke-toast-close {
+  top: 11px !important;
+  right: 10px !important;
+  width: 23px !important;
+  height: 23px !important;
+  border-radius: 50% !important;
+  border: 0 !important;
+  background: #f0f3f0 !important;
+  color: #64746a !important;
+}
+[data-sonner-toast] .ke-toast-action {
+  border-radius: 9px !important;
+  background: #103c2a !important;
+  color: white !important;
+  font-weight: 700 !important;
+}
+[data-sonner-toast] .ke-toast-cancel {
+  border-radius: 9px !important;
+  background: #eff3ef !important;
+  color: #244536 !important;
+}
+.dark [data-sonner-toast].ke-toast,
+[data-sonner-toaster][data-theme="dark"] [data-sonner-toast].ke-toast {
+  border-color: rgba(220, 238, 226, 0.12) !important;
+  background: rgba(20, 34, 27, 0.97) !important;
+  color: #eff8f1 !important;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.42) !important;
+}
+.dark [data-sonner-toast] .ke-toast-title,
+[data-sonner-toaster][data-theme="dark"] [data-sonner-toast] .ke-toast-title {
+  color: #f0f7f1 !important;
+}
+.dark [data-sonner-toast] .ke-toast-description,
+[data-sonner-toaster][data-theme="dark"]
+  [data-sonner-toast]
+  .ke-toast-description {
+  color: #b3c4b8 !important;
+}
+.dark [data-sonner-toast] .ke-toast-close,
+[data-sonner-toaster][data-theme="dark"] [data-sonner-toast] .ke-toast-close {
+  background: #2a3b31 !important;
+  color: #c5d3c9 !important;
+}
+@media (max-width: 540px) {
+  [data-sonner-toaster] {
+    --width: calc(100vw - 24px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+  }
+  [data-sonner-toast].ke-toast {
+    width: 100% !important;
+    border-radius: 16px !important;
+    padding: 14px 13px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sonner-toast].ke-toast {
+    transition: none !important;
+  }
+}
+
+/* Android-style marketplace dialogs and compact mobile notifications. */
+@keyframes ke-dialog-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.ke-dialog-in {
+  animation: ke-dialog-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (max-width: 640px) {
+  [data-sonner-toaster] {
+    --width: min(calc(100vw - 24px), 420px) !important;
+    left: 50% !important;
+    right: auto !important;
+    width: var(--width) !important;
+    transform: translateX(-50%) !important;
+  }
+
+  [data-sonner-toast].ke-toast {
+    min-height: 68px !important;
+    grid-template-columns: 34px minmax(0, 1fr) 20px !important;
+    gap: 9px !important;
+    padding: 13px 12px !important;
+    border-radius: 17px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ke-dialog-in {
+    animation: none !important;
+  }
+}
+
+/* Mobile hero title flourishes: keep both SVG underlines within their text. */
+@media (max-width: 767px) {
+  #home .home-hero-scribble {
+    display: block;
+    width: min(78%, 260px);
+    max-width: 100%;
+    height: 14px;
+    margin: -1px 0 4px;
+  }
+
+  #home .home-hero-croc-script {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    font-weight: 900;
+    -webkit-text-stroke: 0.35px currentColor;
+  }
+
+  #home .home-hero-croc-scribble {
+    width: 100%;
+    max-width: 100%;
+    height: 9px;
+  }
+}
+
+/* Make homepage hero shortcut labels bolder on mobile and iPad.
+   Keep the existing font sizes and leave desktop typography unchanged. */
+@media (max-width: 1023px) {
+  #home .home-hero-shortcut span {
+    font-weight: 900 !important;
   }
 }

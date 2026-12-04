@@ -18,6 +18,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import OptimizedImage from "@/components/OptimizedImage";
 import { apiRequest } from "@/lib/api";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 import { useAuth } from "@/components/AuthProvider";
 
 const EMPTY_PROFILE = {
@@ -191,23 +192,17 @@ export default function AccountSettingsPage() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setError("Your image must be 5 MB or smaller.");
-      event.target.value = "";
-      return;
-    }
-
     const objectUrl = URL.createObjectURL(file);
     setPreview(objectUrl);
     setUploading(true);
 
     try {
-      const formData = new FormData();
-      formData.append("photo", file);
-
+      const [photoAsset] = await uploadImagesDirectly([file], {
+        folder: "kaduna-explorer/users/profile",
+      });
       const response = await apiRequest("/users/updateMyPhoto", {
         method: "PATCH",
-        body: formData,
+        body: { photoAsset },
       });
 
       const user = response?.data?.user;

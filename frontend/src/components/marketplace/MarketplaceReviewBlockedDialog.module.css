@@ -1,0 +1,166 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1210;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(13, 25, 19, 0.64);
+  backdrop-filter: blur(7px);
+  animation: reviewFade 0.18s ease both;
+}
+.dialog {
+  position: relative;
+  width: min(100%, 460px);
+  padding: 30px;
+  border: 1px solid rgba(35, 71, 49, 0.12);
+  border-radius: 22px;
+  background: var(--marketplace-card, #fffdf7);
+  color: var(--marketplace-text, #193326);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+  animation: reviewRise 0.22s ease both;
+}
+.close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.close:hover {
+  background: rgba(30, 70, 45, 0.08);
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  margin-bottom: 18px;
+  border-radius: 16px;
+  background: rgba(190, 115, 35, 0.13);
+  color: #a65d16;
+}
+.eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  color: #9b6a2c;
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+}
+.dialog h2 {
+  margin: 0 35px 10px 0;
+  font-size: 1.42rem;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.dialog p {
+  margin: 0;
+  color: var(--marketplace-muted, #66756b);
+  font-size: 0.94rem;
+  line-height: 1.65;
+}
+.dialog .note {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(39, 105, 67, 0.07);
+  color: var(--marketplace-text, #193326);
+  font-size: 0.86rem;
+}
+.editButton {
+  width: 100%;
+  min-height: 47px;
+  margin-top: 23px;
+  border: 0;
+  border-radius: 12px;
+  background: #245d3b;
+  color: #fff;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 750;
+  cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    background 0.18s ease;
+}
+.editButton:hover {
+  background: #194b2e;
+}
+.editButton:active {
+  transform: scale(0.99);
+}
+@keyframes reviewFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes reviewRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (max-width: 520px) {
+  .backdrop {
+    align-items: end;
+    padding: 12px;
+  }
+  .dialog {
+    width: 100%;
+    padding: 25px 22px calc(22px + env(safe-area-inset-bottom));
+    border-radius: 22px 22px 16px 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .dialog {
+    animation: none;
+  }
+  .editButton {
+    transition: none;
+  }
+}
+
+:global(html[data-marketplace-theme="dark"]) .dialog {
+  border-color: #405443;
+  color: #edf2ec;
+  background: #1b2a21;
+}
+:global(html[data-marketplace-theme="dark"]) .dialog p {
+  color: #bdc9bf;
+}
+:global(html[data-marketplace-theme="dark"]) .dialog .note {
+  color: #e1eae1;
+  background: #263b2e;
+}
+:global(html[data-marketplace-theme="dark"]) .close {
+  color: #edf2ec;
+}
+:global(html[data-marketplace-theme="dark"]) .close:hover {
+  background: rgba(220, 239, 222, 0.09);
+}
+@media (max-width: 520px) {
+  .backdrop {
+    padding: 0;
+  }
+  .dialog {
+    width: 100%;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 20px calc(20px + env(safe-area-inset-bottom));
+  }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import ScrollProgressIndicator from "@/components/ScrollProgressIndicator";
+
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -10,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Menu,
   Search,
+  Bell,
   X,
   Map,
   UserRound,
@@ -39,9 +42,14 @@ export default function Header({ activeNav }) {
 
   const [error, setError] = useState("");
 
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
+
   const [shouldScrollToContact, setShouldScrollToContact] = useState(false);
 
   const { user, authStatus, setAuthenticatedUser } = useAuth();
+
+  const firstName =
+    (user?.firstName || user?.name || "").trim().split(/\s+/)[0] || "there";
 
   const pathname = usePathname();
 
@@ -70,6 +78,43 @@ export default function Header({ activeNav }) {
   }, [pathname, shouldScrollToContact]);
 
   const isDashboard = pathname.startsWith("/dashboard");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    if (authStatus !== "authenticated" || !user) {
+      setUnreadNotifications(0);
+      return undefined;
+    }
+
+    const refreshUnread = () => {
+      apiRequest("notifications?page=1&limit=1")
+        .then((response) => {
+          if (!cancelled) {
+            setUnreadNotifications(Number(response?.data?.unreadCount || 0));
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setUnreadNotifications(0);
+        });
+    };
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === "visible") refreshUnread();
+    };
+
+    refreshUnread();
+    const intervalId = window.setInterval(refreshUnread, 60000);
+    window.addEventListener("focus", refreshUnread);
+    document.addEventListener("visibilitychange", refreshWhenVisible);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", refreshUnread);
+      document.removeEventListener("visibilitychange", refreshWhenVisible);
+    };
+  }, [authStatus, user]);
 
   // Close the profile dropdown when clicking outside it or pressing Escape.
 
@@ -200,6 +245,8 @@ export default function Header({ activeNav }) {
 
     if (key === "events") return pathname.startsWith("/events");
 
+    if (key === "marketplace") return pathname.startsWith("/marketplace");
+
     if (key === "guides") return pathname.startsWith("/guides");
 
     if (key === "about") return false;
@@ -277,9 +324,9 @@ export default function Header({ activeNav }) {
 
       setMenuOpen(false);
 
-      router.replace("/");
-
-      router.refresh();
+      // AuthProvider updates every shared header immediately; a full route
+      // refresh is unnecessary and can briefly restore stale auth UI.
+      router.replace("/login");
     } catch (err) {
       setError(err?.message || "Unable to sign out. Please try again.");
     } finally {
@@ -387,6 +434,21 @@ export default function Header({ activeNav }) {
         {/*  Right-side actions  */}
 
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+          {authStatus === "authenticated" && user && (
+            <Link
+              href="/dashboard/notifications"
+              aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ""}`}
+              title="Notifications"
+              className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition hover:border-[#FFBD4A] hover:bg-white/10 hover:text-[#FFBD4A]"
+            >
+              <Bell size={19} />
+              {unreadNotifications > 0 && (
+                <span className="absolute -right-1 -top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-[#FFBD4A] px-1 text-[9px] font-black leading-none text-[#18352A]">
+                  {unreadNotifications > 99 ? "99+" : unreadNotifications}
+                </span>
+              )}
+            </Link>
+          )}
           <button
             type="button"
             aria-label="Search places"
@@ -414,22 +476,14 @@ export default function Header({ activeNav }) {
                 >
                   <ProfileAvatar />
 
-                  <span className="hidden max-w-[130px] text-left sm:block">
+                  <span className="grid min-w-0 text-left leading-tight">
                     <span className="block truncate text-xs font-bold">
-                      {user.name || "My account"}
+                      Hi, {firstName}
                     </span>
-
                     <span className="block text-[10px] text-white/70">
-                      {isDashboard ? "Dashboard" : "Signed in"}
+                      Account
                     </span>
                   </span>
-
-                  <ChevronDown
-                    size={16}
-                    className={`hidden transition-transform sm:block ${
-                      profileOpen ? "rotate-180" : ""
-                    }`}
-                  />
                 </button>
 
                 {profileOpen && (
@@ -480,7 +534,7 @@ export default function Header({ activeNav }) {
                       className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition hover:bg-[#F2F6F0]"
                     >
                       <Heart size={18} />
-                      Saved places
+                      Saved Items
                     </Link>
 
                     <Link
@@ -497,6 +551,22 @@ export default function Header({ activeNav }) {
                     >
                       <Map size={18} />
                       My trips
+                    </Link>
+
+                    <Link
+                      href="/dashboard/reviews"
+                      role="menuitem"
+                      onClick={(event) => {
+                        handleRouteLinkClick(
+                          event,
+                          event.currentTarget.getAttribute("href"),
+                        );
+                        setProfileOpen(false);
+                      }}
+                      className="flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition hover:bg-[#F2F6F0]"
+                    >
+                      <Heart size={18} />
+                      My Reviews
                     </Link>
 
                     <Link
@@ -674,7 +744,22 @@ export default function Header({ activeNav }) {
                 className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-3 text-sm font-semibold text-white hover:bg-white/15"
               >
                 <Heart size={16} />
-                Saved places
+                Saved Items
+              </Link>
+
+              <Link
+                href="/dashboard/reviews"
+                onClick={(event) => {
+                  handleRouteLinkClick(
+                    event,
+                    event.currentTarget.getAttribute("href"),
+                  );
+                  setMenuOpen(false);
+                }}
+                className="mb-3 flex w-full items-center justify-center gap-2 rounded-xl bg-white/10 px-3 py-3 text-sm font-semibold text-white hover:bg-white/15"
+              >
+                <Heart size={16} />
+                My Reviews
               </Link>
 
               <Link
@@ -713,6 +798,7 @@ export default function Header({ activeNav }) {
           )}
         </nav>
       )}
+      <ScrollProgressIndicator variant="main" />
     </header>
   );
 }

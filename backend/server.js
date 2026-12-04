@@ -4,6 +4,9 @@ const app = require("./app");
 const connectDB = require("./config/database");
 const mongoose = require("mongoose");
 const { cleanupExpiredEvents } = require("./controllers/eventController");
+const {
+  runMarketplaceLifecycleJobs,
+} = require("./controllers/marketplaceLifecycleController");
 
 const PORT = process.env.PORT || 5000;
 const EVENT_CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
@@ -19,6 +22,7 @@ const startServer = async () => {
   let isShuttingDown = false;
   let cleanupInProgress = false;
   let cleanupPromise = null;
+  let marketplaceLifecycleInterval;
 
   // ============================================
   // EVENT CLEANUP
@@ -57,6 +61,10 @@ const startServer = async () => {
     if (cleanupInterval) {
       clearInterval(cleanupInterval);
       cleanupInterval = null;
+    }
+    if (marketplaceLifecycleInterval) {
+      clearInterval(marketplaceLifecycleInterval);
+      marketplaceLifecycleInterval = null;
     }
 
     const forceExit = setTimeout(() => {
@@ -131,8 +139,11 @@ const startServer = async () => {
 
     console.log("MongoDB Atlas connection successful!");
 
-    // Run expired-event cleanup immediately.
+    // Run expiry jobs immediately after connecting to MongoDB.
     await runEventCleanup();
+    await runMarketplaceLifecycleJobs().catch((err) => {
+      console.error("Initial marketplace lifecycle check failed:", err.message);
+    });
 
     // Repeat cleanup every 5 minutes during local development.
     cleanupInterval = setInterval(() => {
@@ -140,6 +151,21 @@ const startServer = async () => {
     }, EVENT_CLEANUP_INTERVAL_MS);
 
     cleanupInterval.unref();
+
+    // Seller subscriptions expire on the backend; the one-hour transition
+    // starts from the stored expiry timestamp, never from the browser clock.
+    marketplaceLifecycleInterval = setInterval(
+      () => {
+        runMarketplaceLifecycleJobs().catch((err) => {
+          console.error(
+            "Automatic marketplace lifecycle check failed:",
+            err.message,
+          );
+        });
+      },
+      5 * 60 * 1000,
+    );
+    marketplaceLifecycleInterval.unref();
 
     // Start HTTP server.
     server = app.listen(PORT, () => {
@@ -157,6 +183,10 @@ const startServer = async () => {
     if (cleanupInterval) {
       clearInterval(cleanupInterval);
       cleanupInterval = null;
+    }
+    if (marketplaceLifecycleInterval) {
+      clearInterval(marketplaceLifecycleInterval);
+      marketplaceLifecycleInterval = null;
     }
 
     await mongoose.disconnect().catch(() => {});

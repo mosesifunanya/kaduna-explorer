@@ -2,7 +2,7 @@
 
 ### Discover Kaduna. Experience More.
 
-A tourism and local discovery platform showcasing destinations, culture, events, businesses, and experiences across Kaduna State, Nigeria.
+A digital platform connecting people to Kaduna State's destinations, experiences, events, local businesses, and community marketplace.
 
 [![Next.js](https://img.shields.io/badge/Next.js-Frontend-000000?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -14,41 +14,60 @@ A tourism and local discovery platform showcasing destinations, culture, events,
 
 ## 🌍 About Kaduna Explorer
 
-Kaduna Explorer is a tourism and local discovery platform designed to help residents and visitors discover places and experiences across Kaduna State.
+Kaduna Explorer is a tourism and local discovery platform created to showcase the places, people, businesses, and experiences that make Kaduna State unique.
 
-The project brings destination discovery, location-based exploration, events, travel information, and trip planning together in one platform. It aims to improve the visibility of Kaduna's destinations and make local exploration easier to access.
+The platform brings destination discovery, events, travel information, and a community marketplace together in one place, making it easier for residents and visitors to explore Kaduna while helping local businesses reach more people.
 
 ## ✨ Platform Features
 
+### Kaduna Marketplace
+
+A community marketplace that connects shoppers with local sellers, products, and businesses.
+
+- Browse products, categories, and local stores.
+- Explore seller storefronts and product details.
+- Seller applications and seller dashboards.
+- Product listings and store management.
+- Product ratings, reviews, and engagement features.
+- Saved items and marketplace notifications.
+- Seller subscriptions and configurable packages.
+- Sponsored advertisements and advertising management.
+
 ### 🗺️ Destination Discovery
+
 - Browse destinations across Kaduna State.
 - Explore places by category.
 - Search for destinations and view their details.
 - View destination photos, location information, and visitor reviews.
 
 ### 📍 Location-Based Exploration
+
 - Discover places around a user's location.
 - Explore nearby destinations and services.
 - View places on maps.
 - Use place data from supported providers, including Google Places and OpenStreetMap.
 
 ### 🎉 Events and Experiences
+
 - Discover events taking place in Kaduna.
 - View event details, dates, and schedules.
 - Browse featured experiences.
 
 ### 👤 User Accounts
+
 - Register and sign in.
 - Submit destination reviews.
 - Save favourite destinations.
 - Create and manage trip plans.
 
 ### 🧭 Travel Guides
+
 - Explore travel information about Kaduna.
 - Find useful destination details.
 - Discover places and experiences when planning a visit.
 
 ### 🛠️ Administration
+
 - Manage destination listings and destination images.
 - Create and manage events.
 - Manage featured experiences and platform content.
@@ -56,14 +75,14 @@ The project brings destination discovery, location-based exploration, events, tr
 
 ## 🧰 Technology Stack
 
-| Area | Technologies |
-|---|---|
-| Frontend | Next.js, React, JavaScript |
-| Styling | Tailwind CSS |
-| Backend | Node.js, Express.js |
-| Database | MongoDB, Mongoose |
+| Area                     | Technologies                 |
+| ------------------------ | ---------------------------- |
+| Frontend                 | Next.js, React, JavaScript   |
+| Styling                  | Tailwind CSS                 |
+| Backend                  | Node.js, Express.js          |
+| Database                 | MongoDB, Mongoose            |
 | Place discovery and maps | Google Places, OpenStreetMap |
-| Image hosting | Cloudinary |
+| Image hosting            | Cloudinary                   |
 
 ## 🏗️ Project Structure
 
@@ -173,6 +192,6 @@ No open-source license has been specified for this repository. Unless a license 
 ---
 
 **Kaduna Explorer**  
-*Discover Kaduna. Experience More.*
+_Discover Kaduna. Experience More._
 
 Developed by **Moses Ifunanya Nobei**

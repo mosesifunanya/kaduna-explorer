@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { apiRequest } from "@/lib/api";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 
 const DestinationMap = dynamic(
   () => import("@/app/admin/components/DestinationMap"),
@@ -35,8 +36,6 @@ const DestinationMap = dynamic(
     ),
   },
 );
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
 
 const CATEGORIES = [
   { value: "attraction", label: "Tourist attraction" },
@@ -222,7 +221,7 @@ function ImageUploadBox({
       <input
         ref={inputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png,image/webp,image/avif"
         multiple={multiple}
         onChange={onChange}
         className="hidden"
@@ -303,14 +302,15 @@ function ImageUploadBox({
 }
 
 function validateImage(file) {
-  const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
+  const supportedTypes = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/avif",
+  ];
 
   if (!supportedTypes.includes(file.type)) {
-    return `${file.name} is not supported. Choose a JPG, PNG or WebP image.`;
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return `${file.name} exceeds the 5 MB file-size limit.`;
+    return `${file.name} is not supported. Choose a JPG, PNG, WebP or AVIF image.`;
   }
 
   return "";
@@ -607,25 +607,63 @@ export default function NewDestinationPage() {
       return;
     }
 
-    const address =
+    const rawAddress =
       result.address && typeof result.address === "object"
         ? result.address
         : {};
+    const locationDetails = result.locationDetails || {};
+    const address = { ...rawAddress, ...locationDetails };
 
+    const normalizeLga = (value) =>
+      String(value || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "");
+    const kadunaLgas = [
+      "Birnin Gwari",
+      "Chikun",
+      "Giwa",
+      "Igabi",
+      "Ikara",
+      "Jaba",
+      "Jema'a",
+      "Kachia",
+      "Kaduna North",
+      "Kaduna South",
+      "Kagarko",
+      "Kaura",
+      "Kauru",
+      "Kubau",
+      "Kudan",
+      "Lere",
+      "Makarfi",
+      "Sabon Gari",
+      "Sanga",
+      "Soba",
+      "Zangon Kataf",
+      "Zaria",
+      "Kajuru",
+    ];
+    const lgaCandidates = [
+      address.lga,
+      rawAddress.county,
+      rawAddress.city_district,
+      rawAddress.state_district,
+      rawAddress.municipality,
+    ].filter(Boolean);
+    const matchedLga = kadunaLgas.find((name) =>
+      lgaCandidates.some(
+        (candidate) => normalizeLga(candidate) === normalizeLga(name),
+      ),
+    );
     const city =
       address.city ||
       address.town ||
       address.village ||
       address.municipality ||
       address.hamlet ||
-      form.city;
-
-    const lga =
-      address.county ||
-      address.city_district ||
-      address.state_district ||
-      address.municipality ||
-      form.lga;
+      address.suburb ||
+      "";
+    const lga = matchedLga || "";
 
     setForm((previous) => ({
       ...previous,
@@ -698,10 +736,6 @@ export default function NewDestinationPage() {
       return "Enter an address or select a search result.";
     }
 
-    if (!form.city.trim()) {
-      return "Enter the city or town.";
-    }
-
     if (!form.state.trim()) {
       return "Enter the state.";
     }
@@ -750,33 +784,36 @@ export default function NewDestinationPage() {
     setSaving(true);
 
     try {
-      const body = new FormData();
+      const [coverUploads, galleryUploads] = await Promise.all([
+        uploadImagesDirectly([coverFile], {
+          folder: "kaduna-explorer/destinations",
+        }),
+        uploadImagesDirectly(galleryFiles, {
+          folder: "kaduna-explorer/destinations",
+        }),
+      ]);
 
-      body.append("name", form.name.trim());
-      body.append("shortDescription", form.shortDescription.trim());
-      body.append("category", form.category);
-      body.append("categoryLabel", form.categoryLabel.trim());
-      body.append("address", form.address.trim());
-      body.append("city", form.city.trim());
-      body.append("lga", form.lga.trim());
-      body.append("state", form.state.trim());
-      body.append("contactPhone", form.contactPhone.trim());
-      body.append("website", form.website.trim());
-      body.append("priceLevel", form.priceLevel);
-      body.append("isPublished", String(form.isPublished));
+      const body = {
+        name: form.name.trim(),
+        shortDescription: form.shortDescription.trim(),
+        category: form.category,
+        categoryLabel: form.categoryLabel.trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        lga: form.lga.trim(),
+        state: form.state.trim(),
+        contactPhone: form.contactPhone.trim(),
+        website: form.website.trim(),
+        priceLevel: form.priceLevel,
+        isPublished: Boolean(form.isPublished),
+        uploadedCoverImage: coverUploads[0],
+        uploadedImages: galleryUploads,
+      };
 
       if (form.latitude.trim() && form.longitude.trim()) {
-        body.append("latitude", String(Number(form.latitude)));
-        body.append("longitude", String(Number(form.longitude)));
+        body.latitude = String(Number(form.latitude));
+        body.longitude = String(Number(form.longitude));
       }
-
-      if (coverFile) {
-        body.append("coverImage", coverFile);
-      }
-
-      galleryFiles.forEach((file) => {
-        body.append("images", file);
-      });
 
       await apiRequest("destinations", {
         method: "POST",
@@ -1044,7 +1081,6 @@ export default function NewDestinationPage() {
               name="city"
               value={form.city}
               onChange={updateField}
-              required
               placeholder="City or town"
             />
 
@@ -1171,7 +1207,7 @@ export default function NewDestinationPage() {
         >
           <ImageUploadBox
             title="Upload a cover image"
-            description="JPG, PNG or WebP. Maximum 5 MB. This is separate from the gallery."
+            description="JPG, PNG, WebP or AVIF. High-resolution images upload directly to Cloudinary."
             inputRef={coverInputRef}
             onChange={handleCoverChange}
             preview={coverPreview}
@@ -1187,7 +1223,7 @@ export default function NewDestinationPage() {
         >
           <ImageUploadBox
             title="Upload gallery photos"
-            description="Select multiple JPG, PNG or WebP images. Each image must be 5 MB or smaller."
+            description="Select as many JPG, PNG, WebP or AVIF gallery images as you need. Images upload directly to Cloudinary."
             inputRef={galleryInputRef}
             onChange={handleGalleryChange}
             multiple

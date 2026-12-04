@@ -7,7 +7,6 @@ const {
 } = require("../controllers/homepageController");
 
 const { protect, restrictTo } = require("../middleware/authMiddleware");
-const { upload } = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -18,12 +17,6 @@ router.get("/", getPublicHomepage);
 router.get("/admin", protect, restrictTo("admin"), getAdminHomepage);
 
 // Update homepage content and upload images
-router.patch(
-  "/admin",
-  protect,
-  restrictTo("admin"),
-  upload.any(),
-  updateHomepage,
-);
+router.patch("/admin", protect, restrictTo("admin"), updateHomepage);
 
 module.exports = router;

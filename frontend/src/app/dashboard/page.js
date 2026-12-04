@@ -16,6 +16,7 @@ import {
   LoaderCircle,
   UserRound,
   Settings2,
+  Store,
 } from "lucide-react";
 
 import Header from "@/components/Header";
@@ -60,9 +61,9 @@ const dashboardActions = [
     label: "Explore Kaduna",
   },
   {
-    title: "Saved places",
+    title: "Saved Items",
     description:
-      "Return to the destinations you love and keep your favourite places close.",
+      "Keep your favourite destinations and events together, with Marketplace products joining your collection.",
     href: "/dashboard/saved",
     image: IMAGES.saved,
     icon: Bookmark,
@@ -76,6 +77,16 @@ const dashboardActions = [
     image: IMAGES.trips,
     icon: CalendarDays,
     label: "Plan a journey",
+  },
+  {
+    title: "Discover local products",
+    description:
+      "Explore Kaduna businesses, discover local products and save the things you love for later.",
+    href: "/marketplace",
+    image:
+      "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=85",
+    icon: Store,
+    label: "Explore Marketplace",
   },
 ];
 
@@ -258,6 +269,7 @@ export default function DashboardPage() {
 
   const [trips, setTrips] = useState([]);
   const [favorites, setFavorites] = useState([]);
+  const [sellerApplication, setSellerApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -274,6 +286,7 @@ export default function DashboardPage() {
     if (authStatus !== "authenticated") {
       setTrips([]);
       setFavorites([]);
+      setSellerApplication(null);
       setLoading(false);
       setError("");
       return;
@@ -285,9 +298,10 @@ export default function DashboardPage() {
     const results = await Promise.allSettled([
       apiRequest("/trips"),
       apiRequest("/favorites"),
+      apiRequest("marketplace-sellers/me"),
     ]);
 
-    const [tripsResult, favoritesResult] = results;
+    const [tripsResult, favoritesResult, sellerResult] = results;
 
     let failedRequests = 0;
 
@@ -305,6 +319,12 @@ export default function DashboardPage() {
     } else {
       setFavorites([]);
       failedRequests += 1;
+    }
+
+    if (sellerResult.status === "fulfilled") {
+      setSellerApplication(sellerResult.value?.data?.application || null);
+    } else {
+      setSellerApplication(null);
     }
 
     if (failedRequests === 2) {
@@ -393,7 +413,7 @@ export default function DashboardPage() {
               <Compass size={15} className="text-[#E8D7A9]" />
 
               <span className="text-[10px] font-bold uppercase tracking-[0.17em] text-white sm:text-xs">
-                Your travel profile
+                Your Kaduna Explorer profile
               </span>
             </div>
           </div>
@@ -420,7 +440,7 @@ export default function DashboardPage() {
                     <p className="break-words text-lg font-semibold leading-tight tracking-tight text-[#183B2A] sm:text-2xl">
                       {loading
                         ? "Loading profile..."
-                        : user?.name || "Your travel profile"}
+                        : user?.name || "Your Kaduna Explorer profile"}
                     </p>
 
                     <p className="mt-2 break-all text-xs text-[#829087] sm:text-sm">
@@ -449,6 +469,13 @@ export default function DashboardPage() {
                 className="inline-flex items-center gap-2 text-xs font-semibold text-[#376347] transition hover:text-[#A27A35]"
               >
                 Manage account
+                <ArrowRight size={14} />
+              </Link>
+              <Link
+                href="/dashboard/reviews"
+                className="inline-flex items-center gap-2 text-xs font-semibold text-[#376347] transition hover:text-[#A27A35]"
+              >
+                My Reviews
                 <ArrowRight size={14} />
               </Link>
             </div>
@@ -485,7 +512,7 @@ export default function DashboardPage() {
             variants={revealVariants}
           >
             <p className="text-[10px] font-bold uppercase tracking-[0.19em] text-[#8A9B8D] sm:text-xs">
-              Your travel overview
+              Your Kaduna Explorer overview
             </p>
 
             <div className="mt-2 flex flex-col gap-2">
@@ -519,7 +546,7 @@ export default function DashboardPage() {
 
             <DashboardStat
               icon={Bookmark}
-              label="Saved places"
+              label="Saved destinations"
               value={loading ? "—" : favorites.length}
               description="Your favourite destinations"
             />
@@ -547,7 +574,7 @@ export default function DashboardPage() {
             whileInView="visible"
             viewport={{ once: true, amount: 0.1 }}
             variants={containerVariants}
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4 lg:gap-5"
           >
             {dashboardActions.map((action) => {
               const Icon = action.icon;
@@ -601,6 +628,43 @@ export default function DashboardPage() {
             })}
           </motion.div>
         </section>
+
+        {sellerApplication ? (
+          <motion.section
+            initial={reduceMotion ? false : "hidden"}
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.15 }}
+            variants={revealVariants}
+            className="mt-8 overflow-hidden rounded-[22px] border border-[#E5EAE2] bg-white p-5 shadow-[0_8px_25px_rgba(26,57,37,0.035)] sm:p-7"
+          >
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#EDF3EA] text-[#376347]">
+                  <Store size={22} />
+                </span>
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[.17em] text-[#9A842F]">
+                    YOUR BUSINESS
+                  </p>
+                  <h2 className="mt-1 text-lg font-extrabold text-[#183B2A]">
+                    {sellerApplication.businessName || "Seller workspace"}
+                  </h2>
+                  <p className="mt-1 text-xs text-[#829087]">
+                    Application: {sellerApplication.status || "pending"} ·
+                    Subscription:{" "}
+                    {sellerApplication.subscriptionStatus || "not selected"}
+                  </p>
+                </div>
+              </div>
+              <Link
+                href="/marketplace/seller"
+                className="inline-flex min-h-11 items-center justify-center gap-2 self-start rounded-full bg-[#1E4A34] px-5 text-xs font-extrabold text-white transition hover:-translate-y-0.5 hover:bg-[#2B6042] sm:self-auto"
+              >
+                Open Seller Workspace <ArrowRight size={15} />
+              </Link>
+            </div>
+          </motion.section>
+        ) : null}
 
         {/* UPCOMING AND RECENT TRIPS */}
 

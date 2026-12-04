@@ -1,9 +1,10 @@
-
 const mongoose = require("mongoose");
 const Favorite = require("../models/favoriteModel");
 const Destination = require("../models/destinationModel");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
+const { saveUnifiedItem, removeUnifiedItem } = require("../utils/savedItems");
+const SavedItem = require("../models/savedItemModel");
 
 // Validate a MongoDB document ID before querying.
 const validateDestinationId = (destinationId, next) => {
@@ -19,23 +20,45 @@ const validateDestinationId = (destinationId, next) => {
 };
 
 // GET your saved, published destinations.
-exports.getMyFavorites = catchAsync(async (req, res, next) => {
-  const favorites = await Favorite.find({ user: req.user.id })
-    .populate({
-      path: "destination",
-      match: { isPublished: true },
-    })
-    .sort("-createdAt");
-
-  // Exclude favorites whose destination is unpublished or no longer exists.
-  const visibleFavorites = favorites.filter(
-    (favorite) => favorite.destination,
+exports.getMyFavorites = catchAsync(async (req, res) => {
+  const legacy = await Favorite.find({ user: req.user.id }).populate(
+    "destination",
   );
-
+  await Promise.all(
+    legacy
+      .filter((favorite) => favorite.destination)
+      .map((favorite) =>
+        saveUnifiedItem(req.user._id, "destination", favorite.destination),
+      ),
+  );
+  const saved = await SavedItem.find({
+    user: req.user._id,
+    type: "destination",
+  })
+    .sort({ createdAt: -1 })
+    .populate("destination")
+    .lean();
+  const favorites = saved.map((entry) => ({
+    _id: String(entry._id),
+    user: req.user._id,
+    createdAt: entry.createdAt,
+    isUnavailable:
+      !entry.destination || entry.destination.isPublished === false,
+    destination: entry.destination || {
+      _id: String(entry.targetId),
+      name: entry.snapshot?.name || "Unavailable destination",
+      shortDescription: entry.snapshot?.description || "",
+      category: entry.snapshot?.category || "Destination",
+      images: entry.snapshot?.imageUrl
+        ? [{ url: entry.snapshot.imageUrl }]
+        : [],
+      isUnavailable: true,
+    },
+  }));
   res.status(200).json({
     status: "success",
-    results: visibleFavorites.length,
-    data: { favorites: visibleFavorites },
+    results: favorites.length,
+    data: { favorites },
   });
 });
 
@@ -56,12 +79,16 @@ exports.addFavorite = catchAsync(async (req, res, next) => {
     );
   }
 
-  const existingFavorite = await Favorite.findOne({
-    user: req.user.id,
-    destination,
-  }).select("_id");
+  const [existingFavorite, existingLegacyFavorite] = await Promise.all([
+    SavedItem.findOne({
+      user: req.user._id,
+      type: "destination",
+      targetId: destination,
+    }).select("_id"),
+    Favorite.findOne({ user: req.user.id, destination }).select("_id"),
+  ]);
 
-  if (existingFavorite) {
+  if (existingFavorite || existingLegacyFavorite) {
     return next(
       new AppError("This destination is already in your favorites", 409),
     );
@@ -72,6 +99,8 @@ exports.addFavorite = catchAsync(async (req, res, next) => {
       user: req.user.id,
       destination,
     });
+    const destinationDocument = await Destination.findById(destination);
+    await saveUnifiedItem(req.user._id, "destination", destinationDocument);
 
     return res.status(201).json({
       status: "success",
@@ -95,12 +124,14 @@ exports.removeFavorite = catchAsync(async (req, res, next) => {
 
   if (!validateDestinationId(destinationId, next)) return;
 
-  const favorite = await Favorite.findOneAndDelete({
-    user: req.user.id,
-    destination: destinationId,
-  });
-
-  if (!favorite) {
+  const [favorite, savedItem] = await Promise.all([
+    Favorite.findOneAndDelete({
+      user: req.user.id,
+      destination: destinationId,
+    }),
+    removeUnifiedItem(req.user._id, "destination", destinationId),
+  ]);
+  if (!favorite && !savedItem) {
     return next(
       new AppError("Favorite not found in your saved destinations", 404),
     );

@@ -29,6 +29,7 @@ export const navigationLinks = [
   { label: "Home", href: "/", key: "home" },
   { label: "Explore", href: "/explore", key: "explore" },
   { label: "Events", href: "/events", key: "events" },
+  { label: "Marketplace", href: "/marketplace", key: "marketplace" },
   { label: "Travel Guides", href: "/guides", key: "guides" },
   { label: "About", href: "/#about", key: "about" },
 ];

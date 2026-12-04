@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { notify } from "@/lib/notify";
 import { useParams } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import {
@@ -1829,19 +1830,8 @@ function EventDetailContent() {
   const [commentsLoading, setCommentsLoading] = useState(true);
   const [error, setError] = useState("");
   const [now, setNow] = useState(Date.now());
-  const [toast, setToast] = useState("");
   const [aboutExpanded, setAboutExpanded] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
-
-  useEffect(() => {
-    if (!toast) return undefined;
-
-    const timeoutId = window.setTimeout(() => {
-      setToast("");
-    }, 3200);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [toast]);
 
   const loginUrl = `/login?returnTo=${encodeURIComponent(
     `/events/${slug || ""}`,
@@ -1956,7 +1946,7 @@ function EventDetailContent() {
       ),
     );
 
-    setToast("Comment deleted successfully.");
+    notify.success("Comment removed", "Your comment has been deleted.");
   }, []);
 
   // ============================================
@@ -1974,7 +1964,7 @@ function EventDetailContent() {
       ),
     );
 
-    setToast("Review deleted successfully.");
+    notify.success("Review removed", "Your review has been deleted.");
   }, []);
 
   useEffect(() => {
@@ -2118,19 +2108,6 @@ function EventDetailContent() {
   return (
     <>
       <Header />
-
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="pointer-events-none fixed right-4 top-20 z-[120] flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-[#CFE6D5] bg-white px-4 py-3 text-sm text-[#176B48] shadow-[0_12px_35px_rgba(21,52,72,0.16)]"
-        >
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EAF5EC]">
-            <CheckCircle2 size={18} />
-          </span>
-          <span className="font-semibold">{toast}</span>
-        </div>
-      )}
 
       <main className="min-h-screen overflow-hidden bg-[#FCFBF7] pb-0 text-[#153448] lg:pb-0">
         {/* BREADCRUMB */}
@@ -2325,11 +2302,17 @@ function EventDetailContent() {
                     await navigator.share(shareData);
                   } else if (navigator.clipboard?.writeText) {
                     await navigator.clipboard.writeText(window.location.href);
-                    setToast("Event link copied.");
+                    notify.success(
+                      "Link copied",
+                      "The event link is ready to share.",
+                    );
                   }
                 } catch (shareError) {
                   if (shareError?.name !== "AbortError") {
-                    setToast("Unable to share this event right now.");
+                    notify.error(
+                      "Unable to share this event",
+                      "Please try copying the event link instead.",
+                    );
                   }
                 }
               }}
@@ -2344,11 +2327,15 @@ function EventDetailContent() {
               aria-pressed={isSaved}
               onClick={() => {
                 setIsSaved((saved) => !saved);
-                setToast(
-                  isSaved
-                    ? "Event removed from saved items."
-                    : "Event saved on this page.",
-                );
+                isSaved
+                  ? notify.info(
+                      "Removed from saved items",
+                      "You can save this event again whenever you like.",
+                    )
+                  : notify.success(
+                      "Event saved",
+                      "You'll find this event in your saved items.",
+                    );
               }}
               className={`flex min-h-[64px] flex-col items-center justify-center gap-1.5 rounded-xl border px-2.5 py-2 shadow-[0_4px_14px_rgba(21,52,72,0.05)] transition duration-200 hover:-translate-y-1 hover:shadow-[0_10px_24px_rgba(21,52,72,0.08)] ${
                 isSaved
@@ -2421,11 +2408,17 @@ function EventDetailContent() {
                     await navigator.share(shareData);
                   } else if (navigator.clipboard?.writeText) {
                     await navigator.clipboard.writeText(window.location.href);
-                    setToast("Event link copied.");
+                    notify.success(
+                      "Link copied",
+                      "The event link is ready to share.",
+                    );
                   }
                 } catch (shareError) {
                   if (shareError?.name !== "AbortError") {
-                    setToast("Unable to share this event right now.");
+                    notify.error(
+                      "Unable to share this event",
+                      "Please try copying the event link instead.",
+                    );
                   }
                 }
               }}
@@ -2439,11 +2432,15 @@ function EventDetailContent() {
               aria-pressed={isSaved}
               onClick={() => {
                 setIsSaved((saved) => !saved);
-                setToast(
-                  isSaved
-                    ? "Event removed from saved items."
-                    : "Event saved on this page.",
-                );
+                isSaved
+                  ? notify.info(
+                      "Removed from saved items",
+                      "You can save this event again whenever you like.",
+                    )
+                  : notify.success(
+                      "Event saved",
+                      "You'll find this event in your saved items.",
+                    );
               }}
               className={`flex min-h-[66px] flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 shadow-[0_4px_14px_rgba(21,52,72,0.05)] transition active:scale-[0.98] ${isSaved ? "border-[#B9D8C5] bg-[#EDF6EF] text-[#07563D]" : "border-[#E7E8DF] bg-white text-[#07563D]"}`}
             >

@@ -23,7 +23,7 @@ import { apiRequest } from "@/lib/api";
 const CONTACT = {
   phone: "+234 813 492 3314",
 
-  email: "mosesifunanya@gmail.com",
+  email: "kadunaexplorer@gmail.com",
 
   address: "Kaduna, Kaduna State, Nigeria",
 };

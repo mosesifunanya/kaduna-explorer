@@ -269,6 +269,33 @@ const generateUniqueSlug = async (value, excludeId = null) => {
 // GALLERY IMAGE HELPERS
 // ============================================
 
+const validateEventCloudinaryAsset = (asset, label = "Event image") => {
+  if (!asset || typeof asset !== "object" || Array.isArray(asset)) {
+    throw new AppError(`${label} upload details are invalid.`, 400);
+  }
+
+  const url = validateWebUrl(asset.url, `${label} URL`, true);
+  const publicId =
+    typeof asset.publicId === "string" ? asset.publicId.trim() : "";
+
+  if (!publicId.startsWith("kaduna-explorer/events/")) {
+    throw new AppError(
+      `${label} does not belong to the event image folder.`,
+      400,
+    );
+  }
+
+  if (!url.includes("res.cloudinary.com/")) {
+    throw new AppError(`${label} must be hosted by Cloudinary.`, 400);
+  }
+
+  return {
+    url,
+    publicId,
+    alt: typeof asset.alt === "string" ? asset.alt.trim() : "",
+  };
+};
+
 const parseGalleryImages = (value) => {
   if (value === undefined || value === null || value === "") {
     return [];
@@ -301,18 +328,7 @@ const parseGalleryImages = (value) => {
       throw new AppError("Invalid event gallery image.", 400);
     }
 
-    const url = validateWebUrl(image.url, "Gallery image URL", true);
-
-    const alt = parseString(
-      image.alt === undefined ? "" : image.alt,
-      "Gallery image alt text",
-    );
-
-    return {
-      url,
-      publicId: typeof image.publicId === "string" ? image.publicId.trim() : "",
-      alt: alt || "",
-    };
+    return validateEventCloudinaryAsset(image, "Gallery image");
   });
 };
 
@@ -343,13 +359,11 @@ const reconcileGalleryImages = (submittedImages, existingImages = []) => {
       };
     }
 
-    if (image.publicId) {
-      throw new AppError("A gallery image does not belong to this event.", 400);
-    }
-
+    // New images must already have passed validateEventCloudinaryAsset,
+    // which restricts them to the signed event-upload folder.
     return {
       url: image.url,
-      publicId: "",
+      publicId: image.publicId || "",
       alt: image.alt || "",
     };
   });
@@ -705,34 +719,16 @@ exports.createEvent = catchAsync(async (req, res) => {
   let createdEvent;
 
   try {
-    const coverFiles = getUploadedFiles(req.files, "coverImage");
-    const galleryFiles = getUploadedFiles(req.files, "images");
-
-    if (coverFiles.length > 1) {
-      throw new AppError("Upload only one event cover image.", 400);
-    }
-
-    validateUploadedFiles(coverFiles, "cover");
-    validateUploadedFiles(galleryFiles, "gallery");
-
-    let coverImage = validateWebUrl(req.body.coverImage, "Event cover image");
-
-    let coverImagePublicId = "";
-
-    if (coverFiles.length) {
-      const uploadResult = await uploadToCloudinary(coverFiles[0].buffer);
-
-      coverImage = uploadResult.secure_url;
-      coverImagePublicId = uploadResult.public_id;
-
-      uploadedPublicIds.push(coverImagePublicId);
-    }
+    const coverAsset = validateEventCloudinaryAsset(
+      req.body.coverImage,
+      "Event cover image",
+    );
+    const coverImage = coverAsset.url;
+    const coverImagePublicId = coverAsset.publicId;
+    uploadedPublicIds.push(coverImagePublicId);
 
     if (!coverImage) {
-      throw new AppError(
-        "Please provide an event cover image URL or upload an image.",
-        400,
-      );
+      throw new AppError("Please upload an event cover image.", 400);
     }
 
     eventData.coverImage = coverImage;
@@ -755,12 +751,11 @@ exports.createEvent = catchAsync(async (req, res) => {
 
     const requestedGalleryImages = parseGalleryImages(req.body.images);
 
-    const uploadedGalleryImages = await uploadGalleryImages(
-      galleryFiles,
-      uploadedPublicIds,
+    const uploadedGalleryImages = requestedGalleryImages;
+    uploadedGalleryImages.forEach((image) =>
+      uploadedPublicIds.push(image.publicId),
     );
-
-    eventData.images = [...requestedGalleryImages, ...uploadedGalleryImages];
+    eventData.images = uploadedGalleryImages;
 
     eventData.slug = await generateUniqueSlug(
       eventData.slug || eventData.title,
@@ -812,16 +807,6 @@ exports.updateEvent = catchAsync(async (req, res, next) => {
 
   const uploadedPublicIds = [];
 
-  const coverFiles = getUploadedFiles(req.files, "coverImage");
-  const galleryFiles = getUploadedFiles(req.files, "images");
-
-  if (coverFiles.length > 1) {
-    throw new AppError("Upload only one event cover image.", 400);
-  }
-
-  validateUploadedFiles(coverFiles, "cover");
-  validateUploadedFiles(galleryFiles, "gallery");
-
   const oldCoverPublicId = event.coverImagePublicId;
 
   const oldGalleryImages = (event.images || []).map((image) => ({
@@ -835,43 +820,38 @@ exports.updateEvent = catchAsync(async (req, res, next) => {
   try {
     // COVER IMAGE
 
-    if (coverFiles.length) {
-      const uploadResult = await uploadToCloudinary(coverFiles[0].buffer);
-
-      updates.coverImage = uploadResult.secure_url;
-      updates.coverImagePublicId = uploadResult.public_id;
-
-      uploadedPublicIds.push(uploadResult.public_id);
-    } else if (req.body.coverImage !== undefined) {
-      updates.coverImage = validateWebUrl(
+    if (req.body.coverImage !== undefined) {
+      const coverAsset = validateEventCloudinaryAsset(
         req.body.coverImage,
         "Event cover image",
-        true,
       );
-
-      updates.coverImagePublicId = "";
+      updates.coverImage = coverAsset.url;
+      updates.coverImagePublicId = coverAsset.publicId;
+      if (coverAsset.publicId !== oldCoverPublicId)
+        uploadedPublicIds.push(coverAsset.publicId);
     }
 
     // GALLERY IMAGES
 
-    let retainedGalleryImages = oldGalleryImages;
+    const submittedGalleryImages =
+      req.body.images !== undefined
+        ? parseGalleryImages(req.body.images)
+        : undefined;
 
-    if (req.body.images !== undefined) {
-      const submittedImages = parseGalleryImages(req.body.images);
-
-      retainedGalleryImages = reconcileGalleryImages(
-        submittedImages,
+    if (submittedGalleryImages !== undefined) {
+      const reconciledGalleryImages = reconcileGalleryImages(
+        submittedGalleryImages,
         oldGalleryImages,
       );
-    }
-
-    const uploadedGalleryImages = await uploadGalleryImages(
-      galleryFiles,
-      uploadedPublicIds,
-    );
-
-    if (req.body.images !== undefined || galleryFiles.length) {
-      updates.images = [...retainedGalleryImages, ...uploadedGalleryImages];
+      reconciledGalleryImages.forEach((image) => {
+        if (
+          image.publicId &&
+          !oldGalleryImages.some((old) => old.publicId === image.publicId)
+        ) {
+          uploadedPublicIds.push(image.publicId);
+        }
+      });
+      updates.images = reconciledGalleryImages;
     }
 
     // SLUG

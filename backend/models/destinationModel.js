@@ -121,7 +121,7 @@ const destinationSchema = new mongoose.Schema(
 
     city: {
       type: String,
-      default: "Kaduna",
+      default: "",
       trim: true,
     },
 
@@ -193,6 +193,12 @@ const destinationSchema = new mongoose.Schema(
     ],
 
     coverImage: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    coverImagePublicId: {
       type: String,
       default: "",
       trim: true,

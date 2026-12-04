@@ -1,0 +1,73 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(10, 18, 14, 0.68);
+  backdrop-filter: blur(5px);
+}
+.dialog {
+  width: min(100%, 440px);
+  padding: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  background: #fff;
+  color: #17251d;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+}
+.dialog h2 {
+  margin: 0 0 9px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.dialog p {
+  margin: 0 0 20px;
+  color: #66736a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.dialog input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 13px;
+  border: 1px solid #d8e0da;
+  border-radius: 10px;
+  outline: none;
+  background: #fff;
+  color: #17251d;
+  font: inherit;
+}
+.dialog input:focus {
+  border-color: #286b45;
+  box-shadow: 0 0 0 3px rgba(40, 107, 69, 0.12);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+.actions button {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cancel {
+  background: #f0f3f0;
+  color: #344238;
+}
+.confirm {
+  background: #245c3b;
+  color: #fff;
+}
+.confirm:hover {
+  background: #19482d;
+}

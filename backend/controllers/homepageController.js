@@ -438,6 +438,7 @@ exports.getAdminHomepage = catchAsync(async (req, res) => {
 exports.updateHomepage = catchAsync(async (req, res) => {
   const content = validateHomepageContent(parseContent(req.body.content));
   const files = req.files || [];
+  const assets = req.body.imageAssets ? parseContent(req.body.imageAssets) : {};
 
   validateUploadFields(files, content);
 
@@ -458,6 +459,7 @@ exports.updateHomepage = catchAsync(async (req, res) => {
     const heroFile = files.find((file) => file.fieldname === "heroImage");
 
     let heroImage = normalizeImage(content.hero.image);
+    if (assets.heroImage) heroImage = assets.heroImage;
 
     if (heroFile) {
       const uploaded = await uploadToCloudinary(heroFile, "hero");
@@ -485,6 +487,8 @@ exports.updateHomepage = catchAsync(async (req, res) => {
         (file) => file.fieldname === `categoryImage_${category.slug}`,
       );
 
+      if (assets[`categoryImage_${category.slug}`])
+        image = assets[`categoryImage_${category.slug}`];
       if (categoryFile) {
         const uploaded = await uploadToCloudinary(categoryFile, "categories");
 
@@ -515,6 +519,12 @@ exports.updateHomepage = catchAsync(async (req, res) => {
         (file) => file.fieldname === `aboutImage_${index}`,
       );
 
+      if (assets[`aboutImage_${index}`])
+        image = {
+          ...assets[`aboutImage_${index}`],
+          name: galleryItem.name || "",
+          alt: galleryItem.alt || assets[`aboutImage_${index}`].alt || "",
+        };
       if (galleryFile) {
         const uploaded = await uploadToCloudinary(galleryFile, "about");
 
@@ -546,6 +556,8 @@ exports.updateHomepage = catchAsync(async (req, res) => {
         (file) => file.fieldname === `sectionImage_${section._id}`,
       );
 
+      if (assets[`sectionImage_${section._id}`])
+        sectionImage = assets[`sectionImage_${section._id}`];
       if (sectionImageFile) {
         const uploaded = await uploadToCloudinary(sectionImageFile, "sections");
 
@@ -563,6 +575,8 @@ exports.updateHomepage = catchAsync(async (req, res) => {
           (file) => file.fieldname === `sectionGallery_${section._id}_${index}`,
         );
 
+        if (assets[`sectionGallery_${section._id}_${index}`])
+          image = assets[`sectionGallery_${section._id}_${index}`];
         if (galleryFile) {
           const uploaded = await uploadToCloudinary(galleryFile, "sections");
 

@@ -367,6 +367,69 @@ function isGooglePlaceRelevant(place, ruleOrCategory) {
 
 /* GOOGLE PLACES MAPPING */
 
+const KADUNA_LGA_NAMES = [
+  "Birnin Gwari",
+  "Chikun",
+  "Giwa",
+  "Igabi",
+  "Ikara",
+  "Jaba",
+  "Jema'a",
+  "Kachia",
+  "Kaduna North",
+  "Kaduna South",
+  "Kagarko",
+  "Kaura",
+  "Kauru",
+  "Kubau",
+  "Kudan",
+  "Lere",
+  "Makarfi",
+  "Sabon Gari",
+  "Sanga",
+  "Soba",
+  "Zangon Kataf",
+  "Zaria",
+  "Kajuru",
+];
+
+function normalizeAdminArea(value) {
+  return String(value || "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+}
+
+function mapGoogleAddressComponents(components = []) {
+  const list = Array.isArray(components) ? components : [];
+  const find = (types) => {
+    const component = list.find((item) =>
+      types.some((type) => item.types?.includes(type)),
+    );
+    return component?.longText || component?.shortText || "";
+  };
+  const candidates = list
+    .flatMap((item) => [item.longText, item.shortText])
+    .filter(Boolean);
+  const lga =
+    KADUNA_LGA_NAMES.find((name) =>
+      candidates.some(
+        (candidate) =>
+          normalizeAdminArea(candidate) === normalizeAdminArea(name),
+      ),
+    ) || "";
+
+  return {
+    city: find([
+      "locality",
+      "postal_town",
+      "sublocality",
+      "sublocality_level_1",
+    ]),
+    lga,
+    state: find(["administrative_area_level_1"]) || "Kaduna",
+  };
+}
+
 /**
  * Google is used for place data only.
  * Images are not requested from Google.
@@ -398,6 +461,7 @@ function mapGooglePlace(place, origin, category) {
     latitude,
     longitude,
     address: place.formattedAddress || place.shortFormattedAddress || "",
+    locationDetails: mapGoogleAddressComponents(place.addressComponents),
     image: null,
     placeId: place.id,
     rating: place.rating ?? null,
@@ -418,8 +482,8 @@ function mapGooglePlace(place, origin, category) {
   return mapped;
 }
 
-function buildGoogleFieldMask() {
-  return [
+function buildGoogleFieldMask({ includeAddressComponents = false } = {}) {
+  const fields = [
     "places.id",
     "places.displayName",
     "places.location",
@@ -430,7 +494,10 @@ function buildGoogleFieldMask() {
     "places.userRatingCount",
     "places.primaryType",
     "places.types",
-  ].join(",");
+  ];
+
+  if (includeAddressComponents) fields.push("places.addressComponents");
+  return fields.join(",");
 }
 
 async function mapGooglePlacesResponse(data, origin, radius, category) {
@@ -1080,6 +1147,36 @@ async function searchOverpassCategory(
   };
 }
 
+function mapOsmAddressDetails(address = {}) {
+  const candidates = [
+    address.county,
+    address.city_district,
+    address.state_district,
+    address.municipality,
+    address.local_government_area,
+  ].filter(Boolean);
+  const lga =
+    KADUNA_LGA_NAMES.find((name) =>
+      candidates.some(
+        (candidate) =>
+          normalizeAdminArea(candidate) === normalizeAdminArea(name),
+      ),
+    ) || "";
+
+  return {
+    city:
+      address.city ||
+      address.town ||
+      address.village ||
+      address.municipality ||
+      address.hamlet ||
+      address.suburb ||
+      "",
+    lga,
+    state: address.state || "Kaduna",
+  };
+}
+
 /* NOMINATIM PLACE MAPPING */
 
 /**
@@ -1162,6 +1259,7 @@ function mapNominatimPlace(place, origin) {
     latitude,
     longitude,
     address: place.display_name || "",
+    locationDetails: mapOsmAddressDetails(addressDetails),
     image: null,
     phone: extraTags.phone || extraTags["contact:phone"] || null,
     website: extraTags.website || extraTags["contact:website"] || null,
@@ -1226,7 +1324,9 @@ async function searchGoogleNamedPlace(query, origin, radius, limit) {
     headers: {
       "Content-Type": "application/json",
       "X-Goog-Api-Key": GOOGLE_PLACES_API_KEY,
-      "X-Goog-FieldMask": buildGoogleFieldMask(),
+      "X-Goog-FieldMask": buildGoogleFieldMask({
+        includeAddressComponents: true,
+      }),
     },
     body: JSON.stringify(body),
   });

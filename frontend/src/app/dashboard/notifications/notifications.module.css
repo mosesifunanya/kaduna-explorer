@@ -1,0 +1,72 @@
+/* Marketplace theme bridge for the shared account notifications screen.
+   The Marketplace header owns the theme preference; this page only follows it. */
+.notificationsPage {
+  transition:
+    background-color 180ms ease,
+    color 180ms ease;
+}
+:global(html[data-marketplace-theme="dark"]) .notificationsPage {
+  background: #101d17 !important;
+  color: #edf3ec !important;
+}
+:global(html[data-marketplace-theme="dark"]) .notificationsPage > div > a {
+  color: #b9cbbd !important;
+}
+:global(html[data-marketplace-theme="dark"]) .notificationsPage section {
+  background: #192b22 !important;
+  border-color: #30483a !important;
+  color: #edf3ec !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .notificationsPage
+  section
+  > div:first-child {
+  background:
+    radial-gradient(
+      circle at 90% 0%,
+      rgba(224, 194, 66, 0.12),
+      transparent 34%
+    ),
+    linear-gradient(120deg, #20372b, #192b22 68%) !important;
+  border-color: #30483a !important;
+}
+:global(html[data-marketplace-theme="dark"]) .notificationsPage section p,
+:global(html[data-marketplace-theme="dark"]) .notificationsPage section h1,
+:global(html[data-marketplace-theme="dark"]) .notificationsPage section h2 {
+  color: #e7eee7 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .notificationsPage
+  section
+  article {
+  background: #20372b !important;
+  border-color: #385343 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .notificationsPage
+  section
+  article
+  p,
+:global(html[data-marketplace-theme="dark"])
+  .notificationsPage
+  section
+  article
+  time {
+  color: #b7c7bb !important;
+}
+:global(html[data-marketplace-theme="dark"]) .notificationsPage section button {
+  border-color: #496453 !important;
+  color: #dbe8dc !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .notificationsPage
+  section
+  .bg-rose-50 {
+  background: #492c30 !important;
+  color: #fecaca !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .notificationsPage {
+    transition: none;
+  }
+}

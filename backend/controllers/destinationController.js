@@ -1,4 +1,5 @@
 const Destination = require("../models/destinationModel");
+const createBroadcastNotification = require("../utils/createBroadcastNotification");
 const AppError = require("../utils/appError");
 const catchAsync = require("../utils/catchAsync");
 const cloudinary = require("../config/cloudinary");
@@ -9,6 +10,35 @@ const {
 
 const MAX_FEATURED_DESTINATIONS = 4;
 const ARRAY_FIELDS = ["tags", "amenities", "suitableFor"];
+const DESTINATION_UPLOAD_FOLDER = "kaduna-explorer/destinations";
+
+const normalizeDirectCloudinaryImage = (image) => {
+  if (!image || typeof image !== "object") return null;
+  const url = String(image.url || "").trim();
+  const publicId = String(image.publicId || "").trim();
+  if (
+    !/^https:\/\/(res\.cloudinary\.com)\//i.test(url) ||
+    !publicId.startsWith(`${DESTINATION_UPLOAD_FOLDER}/`)
+  ) {
+    throw new AppError("An uploaded destination image is invalid.", 400);
+  }
+  return { url, publicId, alt: String(image.alt || "").slice(0, 300) };
+};
+
+const getDirectCloudinaryImages = (value) => {
+  if (value === undefined || value === null) return [];
+  let images = value;
+  if (typeof images === "string") {
+    try {
+      images = JSON.parse(images);
+    } catch {
+      throw new AppError("Uploaded image details are invalid.", 400);
+    }
+  }
+  if (!Array.isArray(images))
+    throw new AppError("Uploaded image details are invalid.", 400);
+  return images.map(normalizeDirectCloudinaryImage);
+};
 
 // ============================================
 // CLOUDINARY IMAGE UPLOAD
@@ -263,6 +293,8 @@ const prepareDestinationData = (body, existingLocation = null) => {
     "removeImagePublicIds",
     "retainedCoverImage",
     "coverImagePublicId",
+    "uploadedCoverImage",
+    "uploadedImages",
     "createdBy",
     "displayOrder",
     "isCustomCategory",
@@ -626,11 +658,17 @@ exports.createDestination = catchAsync(async (req, res) => {
       throw new AppError("Upload only one cover image.", 400);
     }
 
-    const coverUploads = await uploadDestinationImages(coverFiles);
-    uploadedImages.push(...coverUploads);
-
-    const galleryUploads = await uploadDestinationImages(galleryFiles);
-    uploadedImages.push(...galleryUploads);
+    const directCover = normalizeDirectCloudinaryImage(
+      req.body.uploadedCoverImage,
+    );
+    const directGallery = getDirectCloudinaryImages(req.body.uploadedImages);
+    const coverUploads = directCover
+      ? [directCover]
+      : await uploadDestinationImages(coverFiles);
+    const galleryUploads = directGallery.length
+      ? directGallery
+      : await uploadDestinationImages(galleryFiles);
+    uploadedImages.push(...coverUploads, ...galleryUploads);
 
     let coverImage = coverUploads[0]?.url || "";
     let galleryImages = galleryUploads;
@@ -643,6 +681,7 @@ exports.createDestination = catchAsync(async (req, res) => {
 
     if (coverImage) {
       destinationData.coverImage = coverImage;
+      destinationData.coverImagePublicId = coverUploads[0]?.publicId || "";
     }
 
     if (galleryImages.length) {
@@ -814,11 +853,17 @@ exports.updateDestination = catchAsync(async (req, res, next) => {
       throw new AppError("Upload only one cover image.", 400);
     }
 
-    const coverUploads = await uploadDestinationImages(coverFiles);
-    uploadedImages.push(...coverUploads);
-
-    const galleryUploads = await uploadDestinationImages(galleryFiles);
-    uploadedImages.push(...galleryUploads);
+    const directCover = normalizeDirectCloudinaryImage(
+      req.body.uploadedCoverImage,
+    );
+    const directGallery = getDirectCloudinaryImages(req.body.uploadedImages);
+    const coverUploads = directCover
+      ? [directCover]
+      : await uploadDestinationImages(coverFiles);
+    const galleryUploads = directGallery.length
+      ? directGallery
+      : await uploadDestinationImages(galleryFiles);
+    uploadedImages.push(...coverUploads, ...galleryUploads);
 
     const existingImages = existingDestination.images || [];
 
@@ -883,6 +928,7 @@ exports.updateDestination = catchAsync(async (req, res, next) => {
 
     if (coverUploads.length) {
       updateData.coverImage = coverUploads[0].url;
+      updateData.coverImagePublicId = coverUploads[0].publicId || "";
     } else if (req.body.coverImage !== undefined) {
       const requestedCover = String(req.body.coverImage).trim();
 
@@ -898,8 +944,18 @@ exports.updateDestination = catchAsync(async (req, res, next) => {
       }
 
       updateData.coverImage = requestedCover;
+      if (requestedCover === existingDestination.coverImage) {
+        updateData.coverImagePublicId =
+          existingDestination.coverImagePublicId || "";
+      } else {
+        updateData.coverImagePublicId =
+          existingImages.find((image) => image.url === requestedCover)
+            ?.publicId || "";
+      }
     } else {
       updateData.coverImage = existingDestination.coverImage || "";
+      updateData.coverImagePublicId =
+        existingDestination.coverImagePublicId || "";
     }
 
     if (updateData.name) {
@@ -966,15 +1022,9 @@ exports.updateDestination = catchAsync(async (req, res, next) => {
 
     const removedCoverImages =
       coverUploads.length &&
-      existingDestination.coverImage &&
-      existingDestination.coverImage !== destination.coverImage
-        ? [
-            {
-              publicId: existingImages.find(
-                (image) => image.url === existingDestination.coverImage,
-              )?.publicId,
-            },
-          ]
+      existingDestination.coverImagePublicId &&
+      existingDestination.coverImagePublicId !== destination.coverImagePublicId
+        ? [{ publicId: existingDestination.coverImagePublicId }]
         : [];
 
     await deleteCloudinaryImages([

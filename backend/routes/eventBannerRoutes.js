@@ -8,8 +8,6 @@ const {
 
 const { protect, restrictTo } = require("../middleware/authMiddleware");
 
-const upload = require("../middleware/uploadMiddleware");
-
 const router = express.Router();
 
 // ============================================
@@ -27,16 +25,6 @@ router.get("/", getEventBanner);
 router.get("/admin", protect, restrictTo("admin"), getEventBannerAdmin);
 
 // Replace or remove individual banner slides.
-router.patch(
-  "/admin",
-  protect,
-  restrictTo("admin"),
-  upload.fields([
-    { name: "slide1", maxCount: 1 },
-    { name: "slide2", maxCount: 1 },
-    { name: "slide3", maxCount: 1 },
-  ]),
-  updateEventBanner,
-);
+router.patch("/admin", protect, restrictTo("admin"), updateEventBanner);
 
 module.exports = router;

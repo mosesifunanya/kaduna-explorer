@@ -33,10 +33,16 @@ import {
   Link as Link2,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { useAppDialog } from "@/components/AppDialogProvider";
+import { toast } from "sonner";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const SUPPORTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const SUPPORTED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+];
 
 const EVENT_CATEGORIES = [
   { value: "music", label: "Music & Concerts" },
@@ -102,10 +108,6 @@ function slugify(value) {
 function validateImage(file) {
   if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
     return `${file.name} is not supported. Choose JPG, PNG or WebP.`;
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return `${file.name} exceeds the 5 MB file-size limit.`;
   }
 
   return "";
@@ -228,6 +230,9 @@ function ImagePreview({ file, url, onRemove, label }) {
 }
 
 function RichTextEditor({ value, onChange, editorRef, className }) {
+  const { prompt } = useAppDialog();
+  const savedRangeRef = useRef(null);
+
   useEffect(() => {
     const editor = editorRef.current;
 
@@ -242,19 +247,41 @@ function RichTextEditor({ value, onChange, editorRef, className }) {
     onChange(editorRef.current?.innerHTML || "");
   }
 
-  function insertLink() {
-    const url = window.prompt("Enter the link URL (https://...):");
+  async function insertLink() {
+    const selection = window.getSelection();
+    savedRangeRef.current =
+      selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)
+        ? selection.getRangeAt(0).cloneRange()
+        : null;
+
+    const url = await prompt({
+      title: "Add a link",
+      description:
+        "Enter the full web address you want to attach to the selected text.",
+      placeholder: "https://example.com",
+      confirmLabel: "Insert link",
+    });
 
     if (!url) return;
 
     try {
       const parsed = new URL(url);
-
-      if (["http:", "https:"].includes(parsed.protocol)) {
-        runCommand("createLink", parsed.href);
+      if (!["http:", "https:"].includes(parsed.protocol)) {
+        toast.warning("That link can't be used", {
+          description: "Please use a link beginning with https:// or http://.",
+        });
+        return;
       }
+      if (savedRangeRef.current) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+      }
+      runCommand("createLink", parsed.href);
     } catch {
-      // Invalid links are ignored.
+      toast.warning("Enter a valid web address", {
+        description: "Check the link and try again.",
+      });
     }
   }
 
@@ -536,74 +563,65 @@ export default function NewEventPage() {
     setSaving(true);
 
     try {
-      const body = new FormData();
-
-      body.append("title", form.title.trim());
-      body.append("slug", slugify(form.slug || form.title));
-      body.append("description", form.description.trim());
-      body.append("shortDescription", form.shortDescription.trim());
+      const uploadedCover = await uploadImagesDirectly([coverFile], {
+        folder: "kaduna-explorer/events",
+        concurrency: 1,
+      });
+      const uploadedGallery = galleryFiles.length
+        ? await uploadImagesDirectly(galleryFiles, {
+            folder: "kaduna-explorer/events",
+            concurrency: 3,
+          })
+        : [];
 
       const selectedCategory = EVENT_CATEGORIES.find(
         (category) => category.value === form.category,
       );
 
-      body.append(
-        "category",
-        form.category === "other" ? slugify(form.categoryLabel) : form.category,
-      );
-
-      body.append(
-        "categoryLabel",
-        form.category === "other"
-          ? form.categoryLabel.trim()
-          : selectedCategory?.label || "",
-      );
-
-      body.append(
-        "highlights",
-        JSON.stringify(
-          form.highlights.map((item) => item.trim()).filter(Boolean),
-        ),
-      );
-
-      body.append("venue", form.venue.trim());
-      body.append("address", form.address.trim());
-      body.append("city", form.city.trim() || "Kaduna");
-      body.append("lga", form.lga.trim());
-      body.append("state", form.state.trim() || "Kaduna");
-      body.append("timezone", "Africa/Lagos");
-
-      body.append("startDate", toLagosIso(form.startDate, form.startTime));
-      body.append("endDate", toLagosIso(form.endDate, form.endTime, true));
-
-      body.append("organiser", form.organiser.trim());
-      body.append("organiserDescription", form.organiserDescription.trim());
-      body.append("organiserWebsite", form.organiserWebsite.trim());
-      body.append("organiserEmail", form.organiserEmail.trim());
-      body.append("organiserPhone", form.organiserPhone.trim());
-
-      body.append("ticketUrl", form.ticketUrl.trim());
-      body.append("registrationUrl", form.registrationUrl.trim());
-      body.append("ticketInformation", form.ticketInformation.trim());
-
-      body.append("isPublished", String(Boolean(publishStatus)));
-      body.append("isFeatured", String(Boolean(form.isFeatured)));
+      const payload = {
+        title: form.title.trim(),
+        slug: slugify(form.slug || form.title),
+        description: form.description.trim(),
+        shortDescription: form.shortDescription.trim(),
+        category:
+          form.category === "other"
+            ? slugify(form.categoryLabel)
+            : form.category,
+        categoryLabel:
+          form.category === "other"
+            ? form.categoryLabel.trim()
+            : selectedCategory?.label || "",
+        highlights: form.highlights.map((item) => item.trim()).filter(Boolean),
+        venue: form.venue.trim(),
+        address: form.address.trim(),
+        city: form.city.trim() || "Kaduna",
+        lga: form.lga.trim(),
+        state: form.state.trim() || "Kaduna",
+        timezone: "Africa/Lagos",
+        startDate: toLagosIso(form.startDate, form.startTime),
+        endDate: toLagosIso(form.endDate, form.endTime, true),
+        organiser: form.organiser.trim(),
+        organiserDescription: form.organiserDescription.trim(),
+        organiserWebsite: form.organiserWebsite.trim(),
+        organiserEmail: form.organiserEmail.trim(),
+        organiserPhone: form.organiserPhone.trim(),
+        ticketUrl: form.ticketUrl.trim(),
+        registrationUrl: form.registrationUrl.trim(),
+        ticketInformation: form.ticketInformation.trim(),
+        isPublished: Boolean(publishStatus),
+        isFeatured: Boolean(form.isFeatured),
+        coverImage: uploadedCover[0],
+        images: uploadedGallery,
+      };
 
       if (form.latitude.trim() && form.longitude.trim()) {
-        body.append("latitude", String(Number(form.latitude)));
-        body.append("longitude", String(Number(form.longitude)));
+        payload.latitude = Number(form.latitude);
+        payload.longitude = Number(form.longitude);
       }
-
-      body.append("coverImage", coverFile);
-
-      // Gallery uploads are not limited to a fixed image count.
-      galleryFiles.forEach((file) => {
-        body.append("images", file);
-      });
 
       await apiRequest("events", {
         method: "POST",
-        body,
+        body: payload,
       });
 
       setSuccessMessage(
@@ -888,7 +906,7 @@ export default function NewEventPage() {
                   </span>
 
                   <span className="mt-1 text-[10px] text-slate-400">
-                    JPG, PNG or WebP · Maximum 5 MB
+                    JPG, PNG, WebP or AVIF · High-resolution images supported
                   </span>
                 </button>
               )}

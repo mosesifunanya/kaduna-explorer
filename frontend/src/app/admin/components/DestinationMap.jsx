@@ -13,92 +13,10 @@ import {
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const GOOGLE_MAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_PLACES_API_KEY;
-const GOOGLE_SCRIPT_ID = "kaduna-explorer-google-maps-script";
+import { loadGoogleMaps } from "@/lib/googleMapsLoader";
 const DEFAULT_ZOOM = 8;
 const MIN_ZOOM = 3;
 const MAX_ZOOM = 19;
-
-const GOOGLE_MAP_STYLES = [
-  { elementType: "geometry", stylers: [{ color: "#F4F0E6" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#655F53" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#F8F5ED" }] },
-  {
-    featureType: "administrative",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#D8CDBA" }],
-  },
-  {
-    featureType: "landscape",
-    elementType: "geometry",
-    stylers: [{ color: "#F4F0E6" }],
-  },
-  {
-    featureType: "landscape.natural",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#E7E9D8" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "geometry",
-    stylers: [{ color: "#E6E5D6" }],
-  },
-  {
-    featureType: "poi.park",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#DDE6D1" }],
-  },
-  {
-    featureType: "poi",
-    elementType: "labels.text.fill",
-    stylers: [{ color: "#66715B" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#FFFFFF" }],
-  },
-  {
-    featureType: "road",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#E1D6C7" }],
-  },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#EBC6AD" }],
-  },
-  {
-    featureType: "road.arterial",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#D9A48C" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#E6B49A" }],
-  },
-  {
-    featureType: "road.highway",
-    elementType: "geometry.stroke",
-    stylers: [{ color: "#D79B80" }],
-  },
-  {
-    featureType: "road.local",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#FFFDF8" }],
-  },
-  {
-    featureType: "transit",
-    elementType: "geometry",
-    stylers: [{ color: "#E4D7C5" }],
-  },
-  {
-    featureType: "water",
-    elementType: "geometry.fill",
-    stylers: [{ color: "#D7E5E7" }],
-  },
-];
 
 function isValidCoordinate(lat, lng) {
   return (
@@ -134,90 +52,6 @@ function createDestinationIcon(imageUrl) {
     iconAnchor: [30, 30],
     popupAnchor: [0, -30],
   });
-}
-
-function loadGoogleMaps() {
-  if (typeof window === "undefined") {
-    return Promise.reject(new Error("Google Maps requires a browser."));
-  }
-
-  if (window.google?.maps) {
-    return Promise.resolve(window.google.maps);
-  }
-
-  if (!GOOGLE_MAPS_KEY) {
-    return Promise.reject(
-      new Error("Google Maps API key is missing. Check frontend/.env.local."),
-    );
-  }
-
-  if (window.__kadunaGoogleMapsPromise) {
-    return window.__kadunaGoogleMapsPromise;
-  }
-
-  window.__kadunaGoogleMapsPromise = new Promise((resolve, reject) => {
-    let script = document.getElementById(GOOGLE_SCRIPT_ID);
-    let timeoutId;
-
-    const cleanup = () => window.clearTimeout(timeoutId);
-
-    const finish = (error) => {
-      cleanup();
-
-      if (error) {
-        reject(error);
-      } else if (window.google?.maps) {
-        resolve(window.google.maps);
-      } else {
-        reject(new Error("Google Maps API did not initialize."));
-      }
-    };
-
-    if (script?.dataset.loaded === "true" && window.google?.maps) {
-      resolve(window.google.maps);
-      return;
-    }
-
-    if (!script) {
-      script = document.createElement("script");
-      script.id = GOOGLE_SCRIPT_ID;
-      script.async = true;
-      script.defer = true;
-      script.src =
-        "https://maps.googleapis.com/maps/api/js?key=" +
-        encodeURIComponent(GOOGLE_MAPS_KEY) +
-        "&v=weekly";
-    }
-
-    script.addEventListener(
-      "load",
-      () => {
-        script.dataset.loaded = "true";
-        finish();
-      },
-      { once: true },
-    );
-
-    script.addEventListener(
-      "error",
-      () => finish(new Error("Unable to load Google Maps.")),
-      { once: true },
-    );
-
-    timeoutId = window.setTimeout(
-      () => finish(new Error("Google Maps loading timed out.")),
-      15000,
-    );
-
-    if (!script.isConnected) {
-      document.head.appendChild(script);
-    }
-  }).catch((error) => {
-    window.__kadunaGoogleMapsPromise = null;
-    throw error;
-  });
-
-  return window.__kadunaGoogleMapsPromise;
 }
 
 function MapViewport({ latitude, longitude, zoom, onLocationSelect }) {
@@ -494,12 +328,20 @@ export default function DestinationMap({
       .then((maps) => {
         if (cancelled || !googleContainerRef.current) return;
 
+        const AdvancedMarkerElement =
+          maps.__kadunaMarkerLibrary?.AdvancedMarkerElement ||
+          maps.marker?.AdvancedMarkerElement;
+        if (!AdvancedMarkerElement) {
+          throw new Error("Google Maps marker library did not load.");
+        }
+        if (cancelled) return;
+
         const map = new maps.Map(googleContainerRef.current, {
+          mapId: "bfa94d8a4ba6e44851c9f9c8",
           center: { lat, lng },
           zoom: effectiveZoom,
           minZoom: MIN_ZOOM,
           maxZoom: MAX_ZOOM,
-          styles: GOOGLE_MAP_STYLES,
           mapTypeControl: false,
           streetViewControl: false,
           fullscreenControl: false,
@@ -512,19 +354,22 @@ export default function DestinationMap({
           backgroundColor: "#F4F0E6",
         });
 
-        const marker = new maps.Marker({
+        const markerContent = document.createElement("div");
+        markerContent.style.cssText = [
+          "width:22px",
+          "height:22px",
+          "border-radius:50%",
+          "background:#F26A35",
+          "border:4px solid #FFFFFF",
+          "box-shadow:0 2px 7px rgba(0,0,0,.3)",
+        ].join(";");
+        const marker = new AdvancedMarkerElement({
           map,
           position: { lat, lng },
-          draggable: true,
+          gmpDraggable: true,
+          gmpClickable: true,
           title: name,
-          icon: {
-            path: maps.SymbolPath.CIRCLE,
-            scale: 11,
-            fillColor: "#F26A35",
-            fillOpacity: 1,
-            strokeColor: "#FFFFFF",
-            strokeWeight: 4,
-          },
+          content: markerContent,
         });
 
         const infoWindow = new maps.InfoWindow();
@@ -534,11 +379,13 @@ export default function DestinationMap({
         googleInfoWindowRef.current = infoWindow;
 
         const updateInfoWindow = () => {
-          const position = marker.getPosition();
+          const position = marker.position;
           if (!position) return;
 
-          const currentLat = position.lat();
-          const currentLng = position.lng();
+          const currentLat =
+            typeof position.lat === "function" ? position.lat() : position.lat;
+          const currentLng =
+            typeof position.lng === "function" ? position.lng() : position.lng;
 
           infoWindow.setContent(`
             <div style="font-family:Arial,sans-serif;min-width:180px;max-width:240px;padding:5px;color:#24352C">
@@ -563,6 +410,18 @@ export default function DestinationMap({
           });
         };
 
+        const handleMarkerDrag = () => {
+          const position = marker.position;
+          if (!position) return;
+          const currentLat =
+            typeof position.lat === "function" ? position.lat() : position.lat;
+          const currentLng =
+            typeof position.lng === "function" ? position.lng() : position.lng;
+          reportLocation(currentLat, currentLng);
+        };
+        marker.addEventListener("gmp-dragend", handleMarkerDrag);
+        marker.addEventListener("gmp-click", updateInfoWindow);
+
         googleListenersRef.current.push(
           map.addListener("click", (event) => {
             if (!event.latLng) return;
@@ -570,18 +429,18 @@ export default function DestinationMap({
             const newLat = event.latLng.lat();
             const newLng = event.latLng.lng();
 
-            marker.setPosition({ lat: newLat, lng: newLng });
+            marker.position = { lat: newLat, lng: newLng };
             reportLocation(newLat, newLng);
           }),
 
-          marker.addListener("dragend", () => {
-            const position = marker.getPosition();
-            if (!position) return;
-
-            reportLocation(position.lat(), position.lng());
-          }),
-
-          marker.addListener("click", updateInfoWindow),
+          {
+            remove: () =>
+              marker.removeEventListener("gmp-dragend", handleMarkerDrag),
+          },
+          {
+            remove: () =>
+              marker.removeEventListener("gmp-click", updateInfoWindow),
+          },
 
           map.addListener("tilesloaded", () => {
             tilesLoaded = true;
@@ -630,7 +489,8 @@ export default function DestinationMap({
 
     googleMapRef.current.panTo({ lat, lng });
     googleMapRef.current.setZoom(effectiveZoom);
-    googleMarkerRef.current?.setPosition({ lat, lng });
+    if (googleMarkerRef.current)
+      googleMarkerRef.current.position = { lat, lng };
   }, [provider, lat, lng, effectiveZoom, valid]);
 
   useEffect(() => {

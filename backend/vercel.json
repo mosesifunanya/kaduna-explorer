@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/v1/internal/marketplace-lifecycle-jobs",
+      "schedule": "*/5 * * * *"
+    }
+  ]
+}

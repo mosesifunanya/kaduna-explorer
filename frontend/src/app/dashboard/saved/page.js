@@ -312,6 +312,11 @@ function SavedDestinationCard({
   const href = getDestinationHref(destination);
   const category = formatCategory(destination);
   const location = getDestinationLocation(destination);
+  const isUnavailable = Boolean(
+    favorite.isUnavailable ||
+    destination.isUnavailable ||
+    destination.isPublished === false,
+  );
 
   return (
     <motion.article
@@ -353,7 +358,14 @@ function SavedDestinationCard({
           {category}
         </span>
 
-        <span className="absolute bottom-3 left-3 right-3 line-clamp-2 text-base font-extrabold leading-snug text-white drop-shadow sm:text-lg">
+        {isUnavailable && (
+          <span className="absolute right-3 bottom-3 rounded-full bg-[#29372E]/90 px-3 py-1 text-[10px] font-bold text-white">
+            Currently unavailable
+          </span>
+        )}
+        <span
+          className={`absolute ${isUnavailable ? "bottom-10" : "bottom-3"} left-3 right-3 line-clamp-2 text-base font-extrabold leading-snug text-white drop-shadow sm:text-lg`}
+        >
           {name}
         </span>
 
@@ -386,16 +398,22 @@ function SavedDestinationCard({
         )}
 
         <div className="mt-auto border-t border-[#EDF1EC] pt-4">
-          <Link
-            href={href}
-            className="group/link flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#103C2A] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#18543A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFBD4A]/40"
-          >
-            View destination
-            <ArrowRight
-              size={17}
-              className="transition-transform duration-200 group-hover/link:translate-x-1"
-            />
-          </Link>
+          {isUnavailable ? (
+            <span className="flex min-h-11 items-center justify-center rounded-xl bg-[#EEF1EC] px-4 py-3 text-xs font-bold text-[#7C887E]">
+              This destination is no longer available
+            </span>
+          ) : (
+            <Link
+              href={href}
+              className="group/link flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#103C2A] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#18543A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFBD4A]/40"
+            >
+              View destination
+              <ArrowRight
+                size={17}
+                className="transition-transform duration-200 group-hover/link:translate-x-1"
+              />
+            </Link>
+          )}
         </div>
       </div>
     </motion.article>
@@ -415,6 +433,11 @@ function SavedEventCard({ favorite, index, reduceMotion, onRemove, removing }) {
     event.categoryLabel ||
     String(event.category || "Event").replaceAll("-", " ");
   const price = getEventPrice(event);
+  const isUnavailable = Boolean(
+    favorite.isUnavailable ||
+    event.isUnavailable ||
+    event.isPublished === false,
+  );
 
   return (
     <motion.article
@@ -454,7 +477,14 @@ function SavedEventCard({ favorite, index, reduceMotion, onRemove, removing }) {
         <span className="absolute left-3 top-3 max-w-[70%] truncate rounded-full border border-white/30 bg-[#103C2A]/75 px-3 py-1.5 text-[10px] font-bold capitalize text-white shadow-sm backdrop-blur-md">
           {category}
         </span>
-        <span className="absolute bottom-3 left-3 right-3 line-clamp-2 text-base font-extrabold leading-snug text-white drop-shadow sm:text-lg">
+        {isUnavailable && (
+          <span className="absolute right-3 bottom-3 rounded-full bg-[#29372E]/90 px-3 py-1 text-[10px] font-bold text-white">
+            Currently unavailable
+          </span>
+        )}
+        <span
+          className={`absolute ${isUnavailable ? "bottom-10" : "bottom-3"} left-3 right-3 line-clamp-2 text-base font-extrabold leading-snug text-white drop-shadow sm:text-lg`}
+        >
           {title}
         </span>
 
@@ -496,16 +526,22 @@ function SavedEventCard({ favorite, index, reduceMotion, onRemove, removing }) {
         )}
 
         <div className="mt-auto border-t border-[#EDF1EC] pt-4">
-          <Link
-            href={getEventHref(event)}
-            className="group/link flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#103C2A] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#18543A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFBD4A]/40"
-          >
-            View event
-            <ArrowRight
-              size={17}
-              className="transition-transform duration-200 group-hover/link:translate-x-1"
-            />
-          </Link>
+          {isUnavailable ? (
+            <span className="flex min-h-11 items-center justify-center rounded-xl bg-[#EEF1EC] px-4 py-3 text-xs font-bold text-[#7C887E]">
+              This event is no longer available
+            </span>
+          ) : (
+            <Link
+              href={getEventHref(event)}
+              className="group/link flex min-h-11 items-center justify-between gap-2 rounded-xl bg-[#103C2A] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#18543A] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#FFBD4A]/40"
+            >
+              View event
+              <ArrowRight
+                size={17}
+                className="transition-transform duration-200 group-hover/link:translate-x-1"
+              />
+            </Link>
+          )}
         </div>
       </div>
     </motion.article>
@@ -565,6 +601,28 @@ export default function SavedPlacesPage() {
   const [eventFavoritesLoading, setEventFavoritesLoading] = useState(true);
   const [eventFavoritesError, setEventFavoritesError] = useState("");
   const [removingEventId, setRemovingEventId] = useState("");
+  const [marketplaceProducts, setMarketplaceProducts] = useState([]);
+  const [marketplaceProductsLoading, setMarketplaceProductsLoading] =
+    useState(true);
+  const [marketplaceProductsError, setMarketplaceProductsError] = useState("");
+  const [removingMarketplaceProductId, setRemovingMarketplaceProductId] =
+    useState("");
+
+  const loadMarketplaceSavedProducts = useCallback(async () => {
+    setMarketplaceProductsLoading(true);
+    setMarketplaceProductsError("");
+    try {
+      const response = await apiRequest("marketplace-products/saved?limit=50");
+      setMarketplaceProducts(response?.data?.products || []);
+    } catch (err) {
+      setMarketplaceProducts([]);
+      setMarketplaceProductsError(
+        err?.message || "Unable to load your saved products.",
+      );
+    } finally {
+      setMarketplaceProductsLoading(false);
+    }
+  }, []);
 
   const loadEventFavorites = useCallback(async () => {
     setEventFavoritesLoading(true);
@@ -608,7 +666,8 @@ export default function SavedPlacesPage() {
     if (authStatus !== "authenticated") return;
 
     loadEventFavorites();
-  }, [authStatus, loadEventFavorites]);
+    loadMarketplaceSavedProducts();
+  }, [authStatus, loadEventFavorites, loadMarketplaceSavedProducts]);
 
   const [selectedFavorite, setSelectedFavorite] = useState(null);
   const [removing, setRemoving] = useState(false);
@@ -692,6 +751,27 @@ export default function SavedPlacesPage() {
       setPageError(err?.message || "Unable to remove this destination.");
     } finally {
       setRemoving(false);
+    }
+  }
+
+  async function handleRemoveMarketplaceProduct(productId) {
+    if (!productId || removingMarketplaceProductId) return;
+    setRemovingMarketplaceProductId(productId);
+    setMarketplaceProductsError("");
+    try {
+      await apiRequest(
+        `marketplace-products/${encodeURIComponent(productId)}/bookmark`,
+        { method: "DELETE" },
+      );
+      setMarketplaceProducts((current) =>
+        current.filter((product) => product._id !== productId),
+      );
+    } catch (err) {
+      setMarketplaceProductsError(
+        err?.message || "Unable to remove this saved product.",
+      );
+    } finally {
+      setRemovingMarketplaceProductId("");
     }
   }
 
@@ -785,13 +865,14 @@ export default function SavedPlacesPage() {
               </div>
 
               <h1 className="mt-4 text-[28px] font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-[42px]">
-                Places worth
-                <span className="block text-[#FFBD4A]">remembering.</span>
+                Your saved
+                <span className="block text-[#FFBD4A]">discoveries.</span>
               </h1>
 
               <p className="mt-3 max-w-lg text-[13px] leading-6 text-white/75 sm:text-sm sm:leading-7">
-                Every destination you save stays right here. Build your own
-                collection of places to discover across Kaduna State.
+                Destinations and events you save stay together here. Your
+                Marketplace product wishlist will join this same collection as
+                product saving is connected.
               </p>
             </div>
 
@@ -806,7 +887,7 @@ export default function SavedPlacesPage() {
                 </p>
 
                 <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-white/65">
-                  Saved places
+                  Saved destinations
                 </p>
               </div>
             </div>
@@ -1095,6 +1176,138 @@ export default function SavedPlacesPage() {
                 })}
               </motion.div>
             </>
+          )}
+        </section>
+
+        <section className="mt-12 rounded-[24px] border border-[#E5EAE2] bg-white p-5 sm:p-7">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F8F2DC] text-[#A18121]">
+                <Bookmark size={20} />
+              </span>
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[.17em] text-[#9A842F]">
+                  KADUNA EXPLORER MARKETPLACE
+                </p>
+                <h2 className="mt-1 font-serif text-2xl text-[#183B2A]">
+                  Saved products
+                </h2>
+                <p className="mt-1 text-sm text-[#829087]">
+                  Products you bookmark are kept here, even if a listing later
+                  becomes unavailable.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/marketplace/products"
+              className="inline-flex items-center gap-2 text-xs font-extrabold text-[#376347] transition hover:text-[#A27A35]"
+            >
+              Discover products <ArrowRight size={14} />
+            </Link>
+          </div>
+          {marketplaceProductsError && (
+            <p
+              role="alert"
+              className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700"
+            >
+              {marketplaceProductsError}
+            </p>
+          )}
+          {marketplaceProductsLoading ? (
+            <p className="py-8 text-center text-sm text-[#829087]">
+              Loading your saved products…
+            </p>
+          ) : marketplaceProducts.length ? (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {marketplaceProducts.map((product) => {
+                const imageUrl =
+                  product.images?.[product.coverImage || 0]?.url ||
+                  product.images?.[0]?.url;
+                const available = Boolean(product.isAvailable);
+                return (
+                  <article
+                    key={product._id}
+                    className="overflow-hidden rounded-2xl border border-[#E7ECE5] bg-[#FFFEFB]"
+                  >
+                    <div className="relative block aspect-[16/10] bg-[#EEF2EA]">
+                      {imageUrl ? (
+                        <OptimizedImage
+                          src={imageUrl}
+                          alt={product.name || "Saved product"}
+                          fill
+                          sizes="(max-width: 640px) 100vw, 33vw"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full items-center justify-center text-sm font-bold text-[#829087]">
+                          No image
+                        </span>
+                      )}
+                      {!available && (
+                        <span className="absolute left-3 top-3 rounded-full bg-[#29372E]/90 px-3 py-1 text-[10px] font-bold text-white">
+                          Currently unavailable
+                        </span>
+                      )}
+                    </div>
+                    <div className="p-4">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#A18121]">
+                        {product.category || "Marketplace"}
+                      </p>
+                      {available ? (
+                        <Link
+                          href={`/marketplace/products/${product._id}`}
+                          className="mt-1 block line-clamp-2 font-semibold text-[#244532] hover:text-[#A18121]"
+                        >
+                          {product.name}
+                        </Link>
+                      ) : (
+                        <p className="mt-1 line-clamp-2 font-semibold text-[#78847B]">
+                          {product.name}
+                        </p>
+                      )}
+                      <p className="mt-2 text-sm font-extrabold text-[#315B43]">
+                        ₦
+                        {Number(
+                          product.discountPrice ?? product.price ?? 0,
+                        ).toLocaleString("en-NG")}
+                      </p>
+                      <p className="mt-1 text-xs text-[#829087]">
+                        {product.seller?.businessName || "Kaduna seller"}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRemoveMarketplaceProduct(product._id)
+                        }
+                        disabled={removingMarketplaceProductId === product._id}
+                        className="mt-4 inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-[#E5EAE2] text-xs font-bold text-[#6B786F] transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                      >
+                        <Trash2 size={14} />{" "}
+                        {removingMarketplaceProductId === product._id
+                          ? "Removing…"
+                          : "Remove from saved items"}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-dashed border-[#DCE5DA] px-5 py-10 text-center">
+              <Bookmark size={25} className="mx-auto text-[#A18121]" />
+              <p className="mt-3 font-semibold text-[#315B43]">
+                No saved products yet
+              </p>
+              <p className="mt-1 text-sm text-[#829087]">
+                Tap Save on a product to keep it in your collection.
+              </p>
+              <Link
+                href="/marketplace/products"
+                className="mt-4 inline-flex items-center gap-2 text-xs font-extrabold text-[#376347]"
+              >
+                Explore Marketplace <ArrowRight size={14} />
+              </Link>
+            </div>
           )}
         </section>
 

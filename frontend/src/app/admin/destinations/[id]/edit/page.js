@@ -22,8 +22,7 @@ import {
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import OptimizedImage from "@/components/OptimizedImage";
-
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 
 const CATEGORIES = [
   ["attraction", "Tourist attraction"],
@@ -171,12 +170,10 @@ function SelectField({ label, name, value, onChange, options }) {
 }
 
 function validateImage(file) {
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    return `${file.name}: only JPG, PNG and WebP images are supported.`;
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return `${file.name}: each image must be 5 MB or smaller.`;
+  if (
+    !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type)
+  ) {
+    return `${file.name}: only JPG, PNG, WebP and AVIF images are supported.`;
   }
 
   return "";
@@ -737,44 +734,44 @@ export default function EditDestinationPage() {
     setSaving(true);
 
     try {
-      const body = new FormData();
+      const [coverUploads, galleryUploads] = await Promise.all([
+        newCover
+          ? uploadImagesDirectly([newCover], {
+              folder: "kaduna-explorer/destinations",
+            })
+          : Promise.resolve([]),
+        uploadImagesDirectly(newImages, {
+          folder: "kaduna-explorer/destinations",
+        }),
+      ]);
 
-      body.append("name", form.name.trim());
-      body.append("shortDescription", form.shortDescription.trim());
-      body.append("category", form.category);
-      body.append(
-        "categoryLabel",
-        form.category === "other" ? form.categoryLabel.trim() : "",
-      );
-      body.append("address", form.address.trim());
-      body.append("city", form.city.trim());
-      body.append("lga", form.lga.trim());
-      body.append("state", form.state.trim() || "Kaduna");
-      body.append("contactPhone", form.contactPhone.trim());
-      body.append("website", form.website.trim());
-      body.append("priceLevel", form.priceLevel || "unknown");
-      body.append("isPublished", String(Boolean(form.isPublished)));
-      body.append(
-        "retainedImagePublicIds",
-        JSON.stringify(
-          existingImages.map((image) => image.publicId).filter(Boolean),
-        ),
-      );
-      body.append(
-        "retainedImageUrls",
-        JSON.stringify(existingImages.map((image) => image.url)),
-      );
-      body.append("removeImagePublicIds", JSON.stringify(removedImageIds));
+      const body = {
+        name: form.name.trim(),
+        shortDescription: form.shortDescription.trim(),
+        category: form.category,
+        categoryLabel:
+          form.category === "other" ? form.categoryLabel.trim() : "",
+        address: form.address.trim(),
+        city: form.city.trim(),
+        lga: form.lga.trim(),
+        state: form.state.trim() || "Kaduna",
+        contactPhone: form.contactPhone.trim(),
+        website: form.website.trim(),
+        priceLevel: form.priceLevel || "unknown",
+        isPublished: Boolean(form.isPublished),
+        retainedImagePublicIds: existingImages
+          .map((image) => image.publicId)
+          .filter(Boolean),
+        retainedImageUrls: existingImages.map((image) => image.url),
+        removeImagePublicIds: removedImageIds,
+        uploadedCoverImage: coverUploads[0] || null,
+        uploadedImages: galleryUploads,
+      };
 
       if (form.latitude.trim() && form.longitude.trim()) {
-        body.append("latitude", String(Number(form.latitude)));
-        body.append("longitude", String(Number(form.longitude)));
+        body.latitude = String(Number(form.latitude));
+        body.longitude = String(Number(form.longitude));
       }
-
-      if (newCover) body.append("coverImage", newCover);
-
-      // Preserve the gallery without imposing a fixed image-count limit.
-      newImages.forEach((file) => body.append("images", file));
 
       await apiRequest(`destinations/${encodeURIComponent(destinationId)}`, {
         method: "PATCH",
@@ -1314,7 +1311,8 @@ export default function EditDestinationPage() {
                   Upload a cover image
                 </p>
                 <p className="mt-1.5 text-[10px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
-                  JPG, PNG or WebP. Maximum 5 MB. Separate from the gallery.
+                  JPG, PNG, WebP or AVIF. High-resolution images upload directly
+                  to Cloudinary.
                 </p>
                 <button
                   type="button"
@@ -1329,7 +1327,7 @@ export default function EditDestinationPage() {
             <input
               ref={coverInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/avif"
               onChange={handleCoverChange}
               className="hidden"
             />
@@ -1388,8 +1386,7 @@ export default function EditDestinationPage() {
               Add gallery photos
             </p>
             <p className="mt-1.5 text-[10px] leading-4 text-slate-500 sm:text-xs sm:leading-5">
-              Select multiple JPG, PNG or WebP images. Each image must be 5 MB
-              or smaller.
+              Select as many JPG, PNG, WebP or AVIF gallery images as you need.
             </p>
             <button
               type="button"
@@ -1402,7 +1399,7 @@ export default function EditDestinationPage() {
             <input
               ref={galleryInputRef}
               type="file"
-              accept="image/jpeg,image/png,image/webp"
+              accept="image/jpeg,image/png,image/webp,image/avif"
               multiple
               onChange={handleGalleryChange}
               className="hidden"

@@ -1,0 +1,83 @@
+.adminMarketplace {
+  min-height: 100vh;
+}
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace {
+  color: #e7eee6 !important;
+  background: #101b14 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-white) {
+  background: #1b2a20 !important;
+  border-color: #34493a !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-slate-50) {
+  background: #152219 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-slate-100) {
+  background: #26382b !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.border-slate-200) {
+  border-color: #34493a !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.border-slate-100) {
+  border-color: #2c4031 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.text-slate-800),
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.text-slate-700),
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.text-slate-600) {
+  color: #e7eee6 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.text-slate-500),
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.text-slate-400) {
+  color: #a7b7a8 !important;
+}
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace :global(input),
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace :global(select) {
+  color: #e7eee6 !important;
+  background: #132017 !important;
+  border-color: #405744 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-amber-50) {
+  color: #f4d98a !important;
+  background: #392f18 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-emerald-50) {
+  color: #b7e2c1 !important;
+  background: #193b27 !important;
+}
+:global(html[data-marketplace-theme="dark"])
+  .adminMarketplace
+  :global(.bg-rose-50) {
+  color: #f0b5b0 !important;
+  background: #3a2220 !important;
+}
+
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace h1,
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace h2,
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace h3,
+:global(html[data-marketplace-theme="dark"]) .adminMarketplace strong {
+  color: #e7eee6 !important;
+}

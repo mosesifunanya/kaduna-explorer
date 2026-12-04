@@ -3,6 +3,7 @@ const mongoose = require("mongoose");
 const Review = require("../models/reviewModel");
 const Destination = require("../models/destinationModel");
 const AppError = require("../utils/appError");
+const { readCloudinaryAssets } = require("../utils/cloudinaryAsset");
 const catchAsync = require("../utils/catchAsync");
 const cloudinary = require("../config/cloudinary");
 const { invalidateDestinationCache } = require("../utils/destinationCache");
@@ -361,7 +362,14 @@ exports.createReview = catchAsync(async (req, res, next) => {
   let reviewCreated = false;
 
   try {
-    uploadedPhotos = await uploadReviewPhotos(req.files || []);
+    const directPhotos = req.body.photos
+      ? typeof req.body.photos === "string"
+        ? JSON.parse(req.body.photos)
+        : req.body.photos
+      : [];
+    uploadedPhotos = directPhotos.length
+      ? readCloudinaryAssets(directPhotos, "kaduna-explorer/reviews")
+      : await uploadReviewPhotos(req.files || []);
 
     const newReview = await Review.create({
       review,
@@ -417,10 +425,15 @@ exports.updateReview = catchAsync(async (req, res, next) => {
     );
   }
 
-  const allowedFields = ["review", "rating", "removePhotoPublicIds"];
+  const allowedFields = ["review", "rating", "removePhotoPublicIds", "photos"];
 
   const submittedFields = Object.keys(req.body);
-  const hasNewPhotos = Boolean(req.files?.length);
+  const directPhotos = req.body.photos
+    ? typeof req.body.photos === "string"
+      ? JSON.parse(req.body.photos)
+      : req.body.photos
+    : [];
+  const hasNewPhotos = Boolean(req.files?.length || directPhotos.length);
 
   const invalidFields = submittedFields.filter(
     (field) => !allowedFields.includes(field),
@@ -459,7 +472,9 @@ exports.updateReview = catchAsync(async (req, res, next) => {
       }
     }
 
-    uploadedPhotos = await uploadReviewPhotos(req.files || []);
+    uploadedPhotos = directPhotos.length
+      ? readCloudinaryAssets(directPhotos, "kaduna-explorer/reviews")
+      : await uploadReviewPhotos(req.files || []);
 
     if (req.body.review !== undefined) {
       review.review = req.body.review;
@@ -560,4 +575,16 @@ exports.deleteReviewAdmin = catchAsync(async (req, res, next) => {
   }
 
   res.status(204).end();
+});
+
+// Return the authenticated user's own destination reviews for the shared account area.
+exports.getMyReviews = catchAsync(async (req, res) => {
+  const reviews = await Review.find({ user: req.user.id })
+    .populate("destination", "name slug images")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  res
+    .status(200)
+    .json({ status: "success", results: reviews.length, data: { reviews } });
 });

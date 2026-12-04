@@ -34,11 +34,17 @@ import {
   Link as Link2,
 } from "lucide-react";
 import { apiRequest } from "@/lib/api";
+import { useAppDialog } from "@/components/AppDialogProvider";
+import { toast } from "sonner";
+import { uploadImagesDirectly } from "@/lib/cloudinaryUploads";
 import OptimizedImage from "@/components/OptimizedImage";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const SUPPORTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const SUPPORTED_IMAGE_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+];
 
 const EVENT_CATEGORIES = [
   { value: "music", label: "Music & Concerts" },
@@ -104,10 +110,6 @@ function slugify(value) {
 function validateImage(file) {
   if (!SUPPORTED_IMAGE_TYPES.includes(file.type)) {
     return `${file.name} is not supported. Choose JPG, PNG or WebP.`;
-  }
-
-  if (file.size > MAX_FILE_SIZE) {
-    return `${file.name} exceeds the 5 MB file-size limit.`;
   }
 
   return "";
@@ -265,7 +267,9 @@ function ImagePreview({ file, url, onRemove, label }) {
 }
 
 function RichTextEditor({ value, onChange }) {
+  const { prompt } = useAppDialog();
   const editorRef = useRef(null);
+  const savedRangeRef = useRef(null);
   const [activeFormats, setActiveFormats] = useState({
     bold: false,
     italic: false,
@@ -339,22 +343,41 @@ function RichTextEditor({ value, onChange }) {
     }
   }
 
-  function insertLink() {
-    const url = window.prompt("Enter the link URL:");
+  async function insertLink() {
+    const selection = window.getSelection();
+    savedRangeRef.current =
+      selection?.rangeCount && editorRef.current?.contains(selection.anchorNode)
+        ? selection.getRangeAt(0).cloneRange()
+        : null;
+
+    const url = await prompt({
+      title: "Add a link",
+      description:
+        "Enter the full web address you want to attach to the selected text.",
+      placeholder: "https://example.com",
+      confirmLabel: "Insert link",
+    });
 
     if (!url) return;
 
     try {
       const parsed = new URL(url);
-
       if (!["http:", "https:"].includes(parsed.protocol)) {
-        window.alert("Only HTTP and HTTPS links are allowed.");
+        toast.warning("That link can't be used", {
+          description: "Please use a link beginning with https:// or http://.",
+        });
         return;
       }
-
+      if (savedRangeRef.current) {
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(savedRangeRef.current);
+      }
       runCommand("createLink", parsed.href);
     } catch {
-      window.alert("Enter a valid URL.");
+      toast.warning("Enter a valid web address", {
+        description: "Check the link and try again.",
+      });
     }
   }
 
@@ -976,11 +999,18 @@ export default function EditEventPage() {
     setSaving(true);
 
     try {
-      const body = new FormData();
-
-      const startDate = toLagosIso(form.startDate, form.startTime, false);
-
-      const endDate = toLagosIso(form.endDate, form.endTime, true);
+      const uploadedCover = coverImage
+        ? await uploadImagesDirectly([coverImage], {
+            folder: "kaduna-explorer/events",
+            concurrency: 1,
+          })
+        : [];
+      const uploadedGallery = galleryFiles.length
+        ? await uploadImagesDirectly(galleryFiles, {
+            folder: "kaduna-explorer/events",
+            concurrency: 3,
+          })
+        : [];
 
       const payload = {
         title: form.title.trim(),
@@ -991,61 +1021,35 @@ export default function EditEventPage() {
         description: form.description,
         shortDescription: form.shortDescription.trim(),
         highlights: form.highlights.map((item) => item.trim()).filter(Boolean),
-
         venue: form.venue.trim(),
         address: form.address.trim(),
         city: form.city.trim(),
         lga: form.lga.trim(),
         state: form.state.trim(),
-
         latitude: form.latitude === "" ? null : Number(form.latitude),
         longitude: form.longitude === "" ? null : Number(form.longitude),
-
         startDate,
         endDate,
         timezone: "Africa/Lagos",
-
         organiser: form.organiser.trim(),
         organiserDescription: form.organiserDescription.trim(),
         organiserWebsite: form.organiserWebsite.trim(),
         organiserEmail: form.organiserEmail.trim(),
         organiserPhone: form.organiserPhone.trim(),
-
         ticketUrl: form.ticketUrl.trim(),
         registrationUrl: form.registrationUrl.trim(),
         ticketInformation: form.ticketInformation.trim(),
-
         isPublished: Boolean(publishStatus),
         isFeatured: Boolean(form.isFeatured),
-
-        // Send only the gallery images that should remain on the event.
-        // The backend reconciles this list with the saved gallery and deletes removed Cloudinary assets.
-        images: existingGallery,
+        images: [...existingGallery, ...uploadedGallery],
         removeCoverImage: removeCover,
       };
 
-      Object.entries(payload).forEach(([key, value]) => {
-        if (key === "images") {
-          body.append(key, JSON.stringify(value));
-        } else if (value !== null && value !== undefined) {
-          body.append(
-            key,
-            typeof value === "object" ? JSON.stringify(value) : String(value),
-          );
-        }
-      });
-
-      if (coverImage) {
-        body.append("coverImage", coverImage);
-      }
-
-      galleryFiles.forEach((file) => {
-        body.append("images", file);
-      });
+      if (uploadedCover.length) payload.coverImage = uploadedCover[0];
 
       await apiRequest(`events/${encodeURIComponent(eventId)}`, {
         method: "PATCH",
-        body,
+        body: payload,
       });
 
       setSuccessMessage(
@@ -1552,7 +1556,7 @@ export default function EditEventPage() {
               <Field
                 label="Cover image"
                 required
-                hint="JPG, PNG or WebP. Maximum 5 MB."
+                hint="JPG, PNG, WebP or AVIF. High-resolution images supported."
               >
                 <div className="mt-2">
                   {currentCover ? (

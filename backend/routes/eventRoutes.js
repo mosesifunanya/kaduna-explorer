@@ -12,8 +12,6 @@ const {
 
 const { protect, restrictTo } = require("../middleware/authMiddleware");
 
-const upload = require("../middleware/uploadMiddleware");
-
 const router = express.Router();
 
 // ============================================
@@ -28,10 +26,10 @@ router.get("/admin", protect, restrictTo("admin"), getAllEventsAdmin);
 router.get("/admin/:id", protect, restrictTo("admin"), getEventAdmin);
 
 // Create an event.
-router.post("/", protect, restrictTo("admin"), upload.any(), createEvent);
+router.post("/", protect, restrictTo("admin"), createEvent);
 
 // Update an event.
-router.patch("/:id", protect, restrictTo("admin"), upload.any(), updateEvent);
+router.patch("/:id", protect, restrictTo("admin"), updateEvent);
 
 // Delete an event.
 router.delete("/:id", protect, restrictTo("admin"), deleteEvent);

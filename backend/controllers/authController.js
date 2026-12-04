@@ -1,4 +1,5 @@
 const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
 const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/userModel");
 const signToken = require("../utils/signToken");
@@ -13,6 +14,7 @@ const {
 } = require("../utils/emailTemplates");
 
 const catchAsync = require("../utils/catchAsync");
+const { readCloudinaryAsset } = require("../utils/cloudinaryAsset");
 const googleClient = new OAuth2Client();
 
 // ======================================================
@@ -46,10 +48,8 @@ const jwtCookieOptions = {
 };
 
 const setLoggedOutCookie = (res) => {
-  res.cookie("jwt", "loggedout", {
-    ...jwtCookieOptions,
-    expires: new Date(Date.now() + 10 * 1000),
-  });
+  // Clear using the same scope/security options used when the cookie was set.
+  res.clearCookie("jwt", jwtCookieOptions);
 };
 
 const createSendToken = (user, statusCode, res) => {
@@ -63,7 +63,6 @@ const createSendToken = (user, statusCode, res) => {
 
   return res.status(statusCode).json({
     status: "success",
-    token,
     data: {
       user: {
         _id: user._id,
@@ -366,11 +365,39 @@ exports.googleLogin = catchAsync(async (req, res) => {
 // ======================================================
 
 exports.logout = catchAsync(async (req, res) => {
-  await User.findByIdAndUpdate(req.user._id, {
-    $inc: { tokenVersion: 1 },
-  });
-
+  // Clear this browser's HttpOnly cookie even if the token is missing,
+  // expired, malformed or the account session was already invalidated.
   setLoggedOutCookie(res);
+
+  const authorization = req.headers.authorization || "";
+  const bearerToken = authorization.startsWith("Bearer ")
+    ? authorization.slice(7).trim()
+    : "";
+  const token = bearerToken || req.cookies?.jwt;
+
+  if (token && token !== "loggedout" && process.env.JWT_SECRET) {
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+      if (decoded?.id) {
+        // Incrementing tokenVersion revokes every copy of this active session,
+        // including another tab that may still hold the same cookie.
+        await User.findByIdAndUpdate(decoded.id, {
+          $inc: { tokenVersion: 1 },
+        });
+      }
+    } catch (error) {
+      // Invalid/expired tokens should not prevent cookie cleanup. Database or
+      // unexpected errors still propagate to the normal error handler.
+      if (
+        !["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(
+          error?.name,
+        )
+      ) {
+        throw error;
+      }
+    }
+  }
 
   return sendSuccess(res, 200, "Logged out successfully.");
 });
@@ -451,79 +478,27 @@ exports.updateMe = catchAsync(async (req, res) => {
 // ======================================================
 
 exports.uploadMyPhoto = catchAsync(async (req, res) => {
-  if (!req.file) {
-    return fail(res, 400, "Please select a profile photo to upload.");
-  }
-
-  const uploadResult = await new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder: "kaduna-explorer/profile-photos",
-        resource_type: "image",
-      },
-      (error, result) => {
-        if (error) return reject(error);
-
-        if (!result?.secure_url || !result?.public_id) {
-          return reject(
-            new Error(
-              "Cloudinary did not return the required profile image details.",
-            ),
-          );
-        }
-
-        resolve(result);
-      },
-    );
-
-    Readable.from(req.file.buffer).pipe(uploadStream);
-  });
-
-  const deleteCloudinaryImageSafely = async (publicId) => {
-    if (!publicId) return;
-
+  const asset = readCloudinaryAsset(
+    req.body.photoAsset,
+    "kaduna-explorer/users/profile",
+    { required: true },
+  );
+  const user = await User.findById(req.user._id).select("+photoPublicId");
+  if (!user) return fail(res, 404, "User account could not be found.");
+  const previousPhotoPublicId = user.photoPublicId;
+  user.photo = asset.url;
+  user.photoPublicId = asset.publicId;
+  await user.save();
+  if (previousPhotoPublicId && previousPhotoPublicId !== asset.publicId) {
     try {
-      await cloudinary.uploader.destroy(publicId, {
+      await cloudinary.uploader.destroy(previousPhotoPublicId, {
         resource_type: "image",
       });
     } catch (error) {
-      // A cleanup failure must not undo a successfully saved profile update.
       console.error("Profile image cleanup failed:", error.message);
     }
-  };
-
-  const user = await User.findById(req.user._id).select("+photoPublicId");
-
-  if (!user) {
-    await deleteCloudinaryImageSafely(uploadResult.public_id);
-    return fail(res, 404, "User account could not be found.");
   }
-
-  const previousPhotoPublicId = user.photoPublicId;
-
-  user.photo = uploadResult.secure_url;
-  user.photoPublicId = uploadResult.public_id;
-
-  try {
-    await user.save();
-  } catch (error) {
-    // Remove the newly uploaded asset if the database update fails.
-    await deleteCloudinaryImageSafely(uploadResult.public_id);
-    throw error;
-  }
-
-  // Only delete a previous Cloudinary asset. External Google profile URLs
-  // have no stored Cloudinary public ID and are therefore left untouched.
-  if (
-    previousPhotoPublicId &&
-    previousPhotoPublicId !== uploadResult.public_id
-  ) {
-    await deleteCloudinaryImageSafely(previousPhotoPublicId);
-  }
-
-  return sendSuccess(res, 200, "Profile photo updated successfully.", {
-    user,
-  });
+  return sendSuccess(res, 200, "Profile photo updated successfully.", { user });
 });
 
 // ======================================================

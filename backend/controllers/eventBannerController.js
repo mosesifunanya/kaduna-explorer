@@ -1,5 +1,6 @@
 const EventBanner = require("../models/eventBannerModel");
 const AppError = require("../utils/appError");
+const { readCloudinaryAsset } = require("../utils/cloudinaryAsset");
 const catchAsync = require("../utils/catchAsync");
 const cloudinary = require("../config/cloudinary");
 
@@ -239,6 +240,7 @@ exports.updateEventBanner = catchAsync(async (req, res) => {
       }
 
       const file = getSlideFile(req.files, position);
+      const directAsset = req.body?.[`slide${position}Asset`];
 
       const altText = getOptionalAltText(
         req.body?.[`alt${position}`],
@@ -256,17 +258,21 @@ exports.updateEventBanner = catchAsync(async (req, res) => {
           ? false
           : parseBoolean(removeValue, `removeSlide${position}`);
 
-      if (file && shouldRemove) {
+      if ((file || directAsset) && shouldRemove) {
         throw new AppError(
           `Choose either a replacement image or removal for slide ${position}, not both.`,
           400,
         );
       }
 
-      if (file) {
-        const uploadResult = await uploadToCloudinary(file.buffer);
+      if (file || directAsset) {
+        const uploadResult = directAsset
+          ? readCloudinaryAsset(directAsset, "kaduna-explorer/event-banners", {
+              required: true,
+            })
+          : await uploadToCloudinary(file.buffer);
 
-        uploadedPublicIds.push(uploadResult.public_id);
+        uploadedPublicIds.push(uploadResult.publicId || uploadResult.public_id);
 
         const oldPublicId = updatedSlides[slideIndex].publicId;
 
@@ -276,8 +282,8 @@ exports.updateEventBanner = catchAsync(async (req, res) => {
 
         updatedSlides[slideIndex] = {
           ...updatedSlides[slideIndex],
-          url: uploadResult.secure_url,
-          publicId: uploadResult.public_id,
+          url: uploadResult.url || uploadResult.secure_url,
+          publicId: uploadResult.publicId || uploadResult.public_id,
         };
       } else if (shouldRemove) {
         const oldPublicId = updatedSlides[slideIndex].publicId;

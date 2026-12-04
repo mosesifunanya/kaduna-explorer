@@ -3,7 +3,6 @@ const express = require("express");
 const destinationController = require("../controllers/destinationController");
 const placesController = require("../controllers/placesController");
 const authMiddleware = require("../middleware/authMiddleware");
-const upload = require("../middleware/uploadMiddleware");
 
 const router = express.Router();
 
@@ -119,20 +118,6 @@ const validateVisitorLocation = requireHandler(
 );
 
 // ============================================
-// IMAGE UPLOAD CONFIGURATION
-// ============================================
-
-// Accept image field names without imposing a fixed gallery count.
-// The destination controller handles cover and gallery images.
-if (!upload || typeof upload.any !== "function") {
-  throw new TypeError(
-    "[destinationRoutes] uploadMiddleware must export a configured Multer instance.",
-  );
-}
-
-const destinationImageUpload = upload.any();
-
-// ============================================
 // PLACE SEARCH AND GPS VALIDATION ROUTES
 // ============================================
 
@@ -182,9 +167,9 @@ router.patch("/reorder", protect, adminOnly, reorder);
 // DESTINATION CREATE, UPDATE AND DELETE
 // ============================================
 
-router.post("/", protect, adminOnly, destinationImageUpload, create);
+router.post("/", protect, adminOnly, create);
 
-router.patch("/:id", protect, adminOnly, destinationImageUpload, update);
+router.patch("/:id", protect, adminOnly, update);
 
 router.delete("/:id", protect, adminOnly, remove);
 

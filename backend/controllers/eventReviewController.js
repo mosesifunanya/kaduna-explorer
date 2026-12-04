@@ -375,3 +375,15 @@ exports.deleteEventReviewAdmin = catchAsync(async (req, res, next) => {
 
   return res.status(204).end();
 });
+
+// Return the authenticated user's own event reviews for the shared account area.
+exports.getMyEventReviews = catchAsync(async (req, res) => {
+  const reviews = await EventReview.find({ user: req.user.id })
+    .populate("event", "title name slug coverImage")
+    .sort({ createdAt: -1 })
+    .lean();
+
+  res
+    .status(200)
+    .json({ status: "success", results: reviews.length, data: { reviews } });
+});

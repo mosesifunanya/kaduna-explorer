@@ -41,8 +41,8 @@ function RouteChangeTracker({ onRouteChange }) {
     if (previousRouteRef.current === routeKey) return;
 
     previousRouteRef.current = routeKey;
-    onRouteChange();
-  }, [routeKey, onRouteChange]);
+    onRouteChange(pathname);
+  }, [routeKey, pathname, onRouteChange]);
 
   return null;
 }
@@ -104,7 +104,14 @@ export default function RouteTransitionProvider({ children }) {
     [clearTimers],
   );
 
-  const handleRouteChange = useCallback(() => {
+  const handleRouteChange = useCallback((pathname) => {
+    // Keep the browser restoration mode scoped to the active route. The main
+    // site always uses native restoration; Marketplace uses its saved-position controller.
+    if (pathname) {
+      window.history.scrollRestoration = pathname.startsWith("/marketplace")
+        ? "manual"
+        : "auto";
+    }
     if (!pendingRef.current) return;
 
     pendingRef.current = false;

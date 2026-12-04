@@ -2,7 +2,8 @@ import "./globals.css";
 import { Suspense } from "react";
 import Script from "next/script";
 import RouteTransitionProvider from "@/components/RouteTransitionProvider";
-import { Toaster } from "sonner";
+import AppToaster from "@/components/AppToaster";
+import AppDialogProvider from "@/components/AppDialogProvider";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/components/AuthProvider";
 import MobileBottomNavigation from "@/components/MobileBottomNavigation";
@@ -34,26 +35,60 @@ export default function RootLayout({ children }) {
         <Script
           id="ke-native-scroll-restoration"
           strategy="beforeInteractive"
-        >{`try { window.history.scrollRestoration = "auto"; } catch (error) {}`}</Script>
+        >{`(function () {
+          try {
+            // Keep the browser's native scroll restoration enabled for hard
+            // refreshes and history navigation, including Marketplace.
+            // The previous manual mode caused a visible jump to the top.
+            window.history.scrollRestoration = "auto";
+          } catch (error) {}
+        })();`}</Script>
+        <script
+          id="ke-theme-prepaint"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                var root = document.documentElement;
+                try {
+                  if (window.location.pathname.startsWith("/marketplace")) {
+                    var marketplaceTheme = window.localStorage.getItem("kaduna-explorer-marketplace-theme");
+                    if (marketplaceTheme === "dark" || marketplaceTheme === "light") {
+                      root.dataset.marketplaceTheme = marketplaceTheme;
+                      root.style.colorScheme = marketplaceTheme;
+                    }
+                  }
+                  if (window.location.pathname.startsWith("/admin")) {
+                    var adminSettings = JSON.parse(window.localStorage.getItem("kaduna-explorer-admin-settings-v1") || "{}");
+                    var adminTheme = adminSettings && adminSettings.appearance && adminSettings.appearance.theme || "light";
+                    if (adminTheme === "system") {
+                      adminTheme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+                    }
+                    if (adminTheme !== "dark" && adminTheme !== "light") adminTheme = "light";
+                    root.dataset.adminTheme = adminTheme;
+                    root.classList.toggle("dark", adminTheme === "dark");
+                    root.style.colorScheme = adminTheme;
+                  }
+                } catch (error) {}
+              })();
+            `,
+          }}
+        />
       </head>
 
       <body
         className={`${playfair.variable} ${dmSans.variable} font-[family-name:var(--font-inter)] antialiased`}
       >
         <AuthProvider>
-          <RouteTransitionProvider>
-            {children}
-            <Suspense fallback={null}>
-              <MobileBottomNavigation />
-            </Suspense>
-          </RouteTransitionProvider>
+          <AppDialogProvider>
+            <RouteTransitionProvider>
+              {children}
+              <Suspense fallback={null}>
+                <MobileBottomNavigation />
+              </Suspense>
+            </RouteTransitionProvider>
 
-          <Toaster
-            position="top-right"
-            richColors
-            closeButton
-            duration={4000}
-          />
+            <AppToaster />
+          </AppDialogProvider>
         </AuthProvider>
       </body>
     </html>

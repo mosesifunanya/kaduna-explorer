@@ -1,11 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { useEffect, useState } from "react";
 
 const CLOUDINARY_HOST = "res.cloudinary.com";
 
 const RESPONSIVE_WIDTHS = [
-  320, 480, 640, 750, 828, 960, 1080, 1200, 1440, 1920, 2560,
+  48, 64, 96, 128, 160, 240, 320, 480, 640, 750, 828, 960, 1080, 1200, 1440,
+  1920, 2560,
 ];
 
 function getCloudinaryUrl(src, width, quality) {
@@ -25,7 +27,7 @@ function getCloudinaryUrl(src, width, quality) {
     const uploadMarker = "/image/upload/";
     const uploadIndex = url.pathname.indexOf(uploadMarker);
     const insertionIndex = uploadIndex + uploadMarker.length;
-    const qualityMode = quality >= 85 ? "best" : quality >= 70 ? "good" : "eco";
+    const qualityMode = quality >= 90 ? "best" : quality >= 65 ? "good" : "eco";
 
     // Cloudinary negotiates AVIF/WebP and selects quality automatically.
     // c_limit prevents enlargement beyond the original image dimensions.
@@ -74,6 +76,13 @@ export default function OptimizedImage({
   onLoad,
   ...props
 }) {
+  const [useOriginalCloudinarySrc, setUseOriginalCloudinarySrc] =
+    useState(false);
+
+  useEffect(() => {
+    setUseOriginalCloudinarySrc(false);
+  }, [src]);
+
   if (!src) return null;
 
   const shouldLoadEagerly = priority || loading === "eager";
@@ -96,8 +105,8 @@ export default function OptimizedImage({
 
     return (
       <img
-        src={optimizedSrc}
-        srcSet={srcSet || undefined}
+        src={useOriginalCloudinarySrc ? src : optimizedSrc}
+        srcSet={useOriginalCloudinarySrc ? undefined : srcSet || undefined}
         sizes={sizes || (fill ? "100vw" : width ? `${width}px` : undefined)}
         alt={alt}
         width={!fill && width ? width : undefined}
@@ -117,7 +126,13 @@ export default function OptimizedImage({
               }
             : style
         }
-        onError={onError}
+        onError={(event) => {
+          if (!useOriginalCloudinarySrc) {
+            setUseOriginalCloudinarySrc(true);
+            return;
+          }
+          onError?.(event);
+        }}
         onLoad={onLoad}
         {...props}
       />
