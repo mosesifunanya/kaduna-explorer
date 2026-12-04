@@ -2061,6 +2061,11 @@ export default function Home() {
                             category.slug || category.name || "",
                           ).toLowerCase();
 
+                          if (categoryKey.includes("marketplace")) {
+                            navigateTo("/marketplace");
+                            return;
+                          }
+
                           if (categoryKey.includes("event")) {
                             navigateTo("/events");
                             return;

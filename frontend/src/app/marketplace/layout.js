@@ -3,6 +3,7 @@ import Image from "next/image";
 import { Bell, ChevronDown, Search, Sun, UserRound } from "lucide-react";
 import MarketplaceHeader from "@/components/marketplace/MarketplaceHeader";
 import MarketplaceFooter from "@/components/marketplace/MarketplaceFooter";
+import MarketplaceRevealController from "@/components/marketplace/MarketplaceRevealController";
 import marketplaceStyles from "./marketplace.module.css";
 
 void marketplaceStyles;
@@ -120,8 +121,16 @@ export default function MarketplaceLayout({ children }) {
       <Suspense fallback={<MarketplaceHeaderFallback />}>
         <MarketplaceHeader />
       </Suspense>
-      {children}
-      <MarketplaceFooter />
+      <Suspense fallback={null}>
+        <MarketplaceRevealController />
+      </Suspense>
+      <div
+        data-marketplace-reveal-root
+        className="marketplace-scroll-reveal-root"
+      >
+        {children}
+        <MarketplaceFooter />
+      </div>
     </>
   );
 }

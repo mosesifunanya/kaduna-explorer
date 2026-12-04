@@ -2285,3 +2285,17 @@ html[data-admin-theme="dark"] .admin-shell button:disabled {
     font-weight: 900 !important;
   }
 }
+
+/* FIX: keep Sonner close controls at the top-right of every notification.
+   Sonner positions its close button from the start/left edge by default;
+   explicitly reset that placement so it cannot sit beside the icon. */
+[data-sonner-toast].ke-toast .ke-toast-close {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  left: auto !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: 10px !important;
+  transform: none !important;
+  z-index: 2 !important;
+}

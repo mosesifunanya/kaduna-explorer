@@ -994,6 +994,17 @@ export default function MarketplaceHeader() {
                       <X size={18} />
                     </button>
                   </div>
+                  {sellerApplication?.status === "approved" &&
+                  sellerApplication?.subscriptionStatus === "active" ? (
+                    <div
+                      className="marketplace-account-seller-status-row"
+                      aria-label="Seller account status"
+                    >
+                      <span className="marketplace-account-seller-badge">
+                        Active seller
+                      </span>
+                    </div>
+                  ) : null}
                   <Link
                     href="/dashboard"
                     role="menuitem"
@@ -1051,12 +1062,6 @@ export default function MarketplaceHeader() {
                       {sellerStatusUnavailable
                         ? "Seller status unavailable"
                         : sellerEntry.label}
-                      {sellerApplication?.status === "approved" &&
-                      sellerApplication?.subscriptionStatus === "active" ? (
-                        <span className="marketplace-account-seller-badge">
-                          Active seller
-                        </span>
-                      ) : null}
                     </Link>
                   )}
                   <button

@@ -24,7 +24,6 @@ import {
 import { useAuth } from "@/components/AuthProvider";
 import styles from "./marketplace.module.css";
 import MarketplaceAuthPrompt from "@/components/marketplace/MarketplaceAuthPrompt";
-import MarketplaceRevealController from "@/components/marketplace/MarketplaceRevealController";
 import OptimizedImage from "@/components/OptimizedImage";
 import MarketplaceArtworkImage from "@/components/marketplace/MarketplaceArtworkImage";
 import { apiRequest } from "@/lib/api";
@@ -912,7 +911,6 @@ export default function MarketplacePage({
 
   return (
     <>
-      <MarketplaceRevealController />
       <main className={styles.marketplace} data-marketplace-reveal-root>
         <div className={styles.ambient} aria-hidden="true" />
         <div className={styles.homeShell}>
@@ -1582,7 +1580,7 @@ export default function MarketplacePage({
               </Link>
             </div>
             <div className={styles.categoryGrid} data-reveal>
-              {orderedCategoryGrid.map((category, index) => {
+              {orderedCategoryGrid.slice(0, 12).map((category, index) => {
                 const artwork = categoryArtworkByName.get(
                   normalizeMarketplaceCategoryName(category.name),
                 );
