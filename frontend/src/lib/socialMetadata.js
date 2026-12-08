@@ -5,7 +5,8 @@ const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
 ).replace(/\/+$/, "");
 
-export const BRAND_SOCIAL_IMAGE = "/assets/social/kaduna-explorer-k-og.png";
+export const BRAND_SOCIAL_IMAGE =
+  "/assets/social/kaduna-explorer-k-og-small.png";
 
 function unwrapRecord(payload, key) {
   return (
