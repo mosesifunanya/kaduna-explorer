@@ -23,6 +23,7 @@ const cloudinary = require("../config/cloudinary");
 const catchAsync = require("../utils/catchAsync");
 const createNotification = require("../utils/createNotification");
 const sendEmail = require("../utils/sendEmail");
+const getAdminNotificationEmail = require("../utils/getAdminNotificationEmail");
 const User = require("../models/userModel");
 const {
   marketplaceSellerWelcomeEmail,
@@ -31,6 +32,7 @@ const {
   marketplaceSellerApplicationEmail,
   marketplaceSellerDecisionEmail,
   marketplaceSellerVisibilityEmail,
+  marketplaceSellerAdminNotificationEmail,
 } = require("../utils/emailTemplates");
 
 const frontendUrl = () =>
@@ -146,6 +148,42 @@ const sendSellerLifecycleEmailSafely = async (
     );
     await sendEmail({
       email: owner.email,
+      subject: content.subject,
+      message: content.subject,
+      html: content.html,
+    });
+  } catch (error) {
+    console.error(`${label} could not be sent:`, error.message);
+  }
+};
+
+const sendSellerAdminNotificationSafely = async (
+  seller,
+  eventLabel,
+  label = "Seller admin notification",
+) => {
+  try {
+    const owner = await User.findById(seller.owner).select("name email").lean();
+    const recipient = getAdminNotificationEmail();
+    if (!recipient) {
+      console.warn(
+        `${label}: no notification mailbox could be resolved. Check EMAIL_USERNAME or EMAIL_FROM.`,
+      );
+      return;
+    }
+
+    const content = marketplaceSellerAdminNotificationEmail(
+      {
+        ...(seller.toObject?.() || seller),
+        name: owner?.name || "Not provided",
+        email: owner?.email || "Not provided",
+      },
+      eventLabel,
+      frontendUrl(),
+    );
+
+    await sendEmail({
+      email: recipient,
       subject: content.subject,
       message: content.subject,
       html: content.html,
@@ -1980,6 +2018,10 @@ exports.submitSellerApplication = catchAsync(async (req, res, next) => {
         marketplaceSellerApplicationEmail,
         "Seller application resubmission email",
       );
+      await sendSellerAdminNotificationSafely(
+        existing,
+        "Application resubmitted after removal",
+      );
       return res.status(200).json({
         status: "success",
         message: "Your new seller application has been submitted.",
@@ -2032,6 +2074,10 @@ exports.submitSellerApplication = catchAsync(async (req, res, next) => {
         existing,
         marketplaceSellerApplicationEmail,
         "Seller reapplication email",
+      );
+      await sendSellerAdminNotificationSafely(
+        existing,
+        "Corrected seller application resubmitted",
       );
       return res.status(200).json({
         status: "success",
@@ -2108,6 +2154,10 @@ exports.submitSellerApplication = catchAsync(async (req, res, next) => {
       marketplaceSellerApplicationEmail,
       "Seller application resubmission email",
     );
+    await sendSellerAdminNotificationSafely(
+      existing,
+      "Seller application resubmitted",
+    );
 
     return res.status(200).json({
       status: "success",
@@ -2145,6 +2195,10 @@ exports.submitSellerApplication = catchAsync(async (req, res, next) => {
     application,
     marketplaceSellerApplicationEmail,
     "Seller application receipt email",
+  );
+  await sendSellerAdminNotificationSafely(
+    application,
+    "New seller application received",
   );
 
   res.status(201).json({

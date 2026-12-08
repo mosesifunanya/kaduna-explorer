@@ -1347,7 +1347,11 @@ export default function MarketplaceHeader() {
               }}
               className="marketplace-mobile-seller-cta"
             >
-              Become a Seller <span aria-hidden="true">→</span>
+              <Store size={18} strokeWidth={2} aria-hidden="true" />
+              <span className="marketplace-mobile-cta-label">
+                Become a Seller
+              </span>
+              <span aria-hidden="true">→</span>
             </button>
           )}
           <Link

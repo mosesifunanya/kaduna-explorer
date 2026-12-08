@@ -539,6 +539,122 @@ const marketplaceSellerDecisionEmail = (seller, frontendUrl) => {
   };
 };
 
+const marketplaceSellerAdminNotificationEmail = (
+  seller,
+  eventLabel,
+  frontendUrl,
+) => {
+  const submittedAt = new Date().toLocaleString("en-NG", {
+    timeZone: "Africa/Lagos",
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+  const location = [seller.city, seller.lga, seller.state]
+    .filter(Boolean)
+    .join(", ");
+  const fields = [
+    ["Seller", seller.name || "Not provided"],
+    ["Seller email", seller.email || "Not provided"],
+    ["Business", seller.businessName || "Not provided"],
+    ["Category", seller.category || "Not provided"],
+    ["Business phone", seller.contactPhone || "Not provided"],
+    ["Business email", seller.contactEmail || "Not provided"],
+    ["Location", location || "Not provided"],
+    ["Address", seller.address || "Not provided"],
+    ["Application status", seller.status || "Pending"],
+    ["Application ID", String(seller._id || "Not provided")],
+    ["Submitted", submittedAt],
+    ["Seller's message", seller.applicationNote || "No additional message."],
+  ];
+  const rows = fields
+    .map(
+      ([label, value]) => `
+        <tr>
+          <td style="padding:9px 10px;border-bottom:1px solid #e8eee9;font-size:13px;font-weight:700;color:#29483b;vertical-align:top;width:38%;">${escapeHtml(label)}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e8eee9;font-size:13px;line-height:1.6;color:#46574d;vertical-align:top;">${escapeHtml(value)}</td>
+        </tr>`,
+    )
+    .join("");
+
+  return {
+    subject: `[Kaduna Explorer] ${eventLabel}: ${seller.businessName || "Seller application"}`,
+    html: layout({
+      title: eventLabel,
+      preheader: `${eventLabel} for ${seller.businessName || "a seller application"}.`,
+      content: `
+        <div style="text-align:left;">
+          <p style="margin:0 0 8px;font-size:14px;color:#526056;">Hello Admin,</p>
+          <h1 style="margin:0 0 14px;font-size:23px;line-height:1.35;color:#174A35;">${escapeHtml(eventLabel)}</h1>
+          <p style="margin:0 0 18px;font-size:14px;line-height:1.85;color:#526056;">
+            A seller has submitted or updated an application on Kaduna Explorer Marketplace.
+            Please review the information below and take the necessary action from your admin dashboard.
+          </p>
+          <div style="margin:18px 0;padding:16px;background:#f1f7f2;border:1px solid #e1ebe2;border-radius:10px;">
+            <p style="margin:0 0 10px;font-size:12px;font-weight:bold;letter-spacing:1px;color:#174A35;">SELLER APPLICATION DETAILS</p>
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${rows}</table>
+          </div>
+          <p style="margin:16px 0 0;font-size:13px;line-height:1.8;color:#526056;">
+            This is an automated administrator notification. Replies to this email are not monitored.
+            <br><strong style="color:#174A35;">The Kaduna Explorer Team</strong>
+          </p>
+        </div>`,
+    }),
+  };
+};
+
+const newUserAdminNotificationEmail = (user, registrationMethod) => {
+  const registeredAt = new Date(user.createdAt || Date.now()).toLocaleString(
+    "en-NG",
+    {
+      timeZone: "Africa/Lagos",
+      dateStyle: "medium",
+      timeStyle: "short",
+    },
+  );
+  const fields = [
+    ["Name", user.name || "Not provided"],
+    ["Email", user.email || "Not provided"],
+    ["Registration method", registrationMethod || "Email and password"],
+    ["Account role", user.role || "user"],
+    ["Registered", registeredAt],
+    ["User ID", String(user._id || "Not provided")],
+  ];
+  const rows = fields
+    .map(
+      ([label, value]) => `
+        <tr>
+          <td style="padding:9px 10px;border-bottom:1px solid #e8eee9;font-size:13px;font-weight:700;color:#29483b;width:38%;">${escapeHtml(label)}</td>
+          <td style="padding:9px 10px;border-bottom:1px solid #e8eee9;font-size:13px;line-height:1.6;color:#46574d;">${escapeHtml(value)}</td>
+        </tr>`,
+    )
+    .join("");
+
+  return {
+    subject:
+      ` [Kaduna Explorer] New user registration: ${user.name || user.email || "New user"}`.trim(),
+    html: layout({
+      title: "New user registration",
+      preheader: `${user.name || "A new user"} has joined Kaduna Explorer.`,
+      content: `
+        <div style="text-align:left;">
+          <p style="margin:0 0 8px;font-size:14px;color:#526056;">Hello Admin,</p>
+          <h1 style="margin:0 0 14px;font-size:23px;line-height:1.35;color:#174A35;">A New User Has Joined Kaduna Explorer!</h1>
+          <p style="margin:0 0 18px;font-size:14px;line-height:1.85;color:#526056;">
+            A new account has been successfully created on Kaduna Explorer.
+            Here are the registration details:
+          </p>
+          <div style="margin:18px 0;padding:16px;background:#f1f7f2;border:1px solid #e1ebe2;border-radius:10px;">
+            <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${rows}</table>
+          </div>
+          <p style="margin:16px 0 0;font-size:13px;line-height:1.8;color:#526056;">
+            This notification is sent only when a new account is created, not when an existing user logs in.
+            <br><strong style="color:#174A35;">The Kaduna Explorer Team</strong>
+          </p>
+        </div>`,
+    }),
+  };
+};
+
 const marketplaceSellerVisibilityEmail = (seller, frontendUrl) => {
   const isVisible = seller.isStoreVisible !== false;
   const title = isVisible
@@ -662,6 +778,8 @@ module.exports = {
   marketplaceSellerWelcomeEmail,
   marketplaceSellerApplicationEmail,
   marketplaceSellerDecisionEmail,
+  marketplaceSellerAdminNotificationEmail,
+  newUserAdminNotificationEmail,
   marketplaceSellerVisibilityEmail,
   marketplaceSubscriptionReminderEmail,
   marketplaceSubscriptionExpiredEmail,

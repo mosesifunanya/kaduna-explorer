@@ -4,6 +4,7 @@ const { OAuth2Client } = require("google-auth-library");
 const User = require("../models/userModel");
 const signToken = require("../utils/signToken");
 const sendEmail = require("../utils/sendEmail");
+const getAdminNotificationEmail = require("../utils/getAdminNotificationEmail");
 const cloudinary = require("../config/cloudinary");
 const { Readable } = require("stream");
 
@@ -11,6 +12,7 @@ const {
   welcomeEmail,
   passwordResetEmail,
   passwordChangedEmail,
+  newUserAdminNotificationEmail,
 } = require("../utils/emailTemplates");
 
 const catchAsync = require("../utils/catchAsync");
@@ -136,6 +138,31 @@ const sendWelcomeEmailSafely = async (user) => {
   }
 };
 
+const sendNewUserAdminNotificationSafely = async (user, registrationMethod) => {
+  try {
+    const recipient = getAdminNotificationEmail();
+    if (!recipient) {
+      console.warn(
+        "New-user notification: no notification mailbox could be resolved. Check EMAIL_USERNAME or EMAIL_FROM.",
+      );
+      return;
+    }
+
+    const content = newUserAdminNotificationEmail(user, registrationMethod);
+    await sendEmail({
+      email: recipient,
+      subject: content.subject,
+      message: content.subject,
+      html: content.html,
+    });
+  } catch (error) {
+    console.error(
+      "New-user admin notification could not be sent:",
+      error.message,
+    );
+  }
+};
+
 // ======================================================
 // SIGNUP
 // ======================================================
@@ -182,6 +209,7 @@ exports.signup = catchAsync(async (req, res) => {
   });
 
   await sendWelcomeEmailSafely(user);
+  await sendNewUserAdminNotificationSafely(user, "Email and password");
 
   return createSendToken(user, 201, res);
 });
@@ -354,8 +382,9 @@ exports.googleLogin = catchAsync(async (req, res) => {
     throw error;
   }
 
-  // 4. Welcome email is sent only to newly registered Google users.
+  // 4. Notify the user and administrators only for a genuinely new Google account.
   await sendWelcomeEmailSafely(user);
+  await sendNewUserAdminNotificationSafely(user, "Google");
 
   return createSendToken(user, 201, res);
 });
