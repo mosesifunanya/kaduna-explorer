@@ -7,6 +7,7 @@ import AppDialogProvider from "@/components/AppDialogProvider";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/components/AuthProvider";
 import MobileBottomNavigation from "@/components/MobileBottomNavigation";
+import { createSocialMetadata } from "@/lib/socialMetadata";
 
 const playfair = localFont({
   src: "./fonts/playfair-display.woff2",
@@ -23,9 +24,15 @@ const dmSans = localFont({
 });
 
 export const metadata = {
-  title: "Kaduna Explorer | Croc City",
-  description:
-    "Discover Kaduna's destinations, culture, food, events, accommodation and essential local services.",
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://www.kadunaexplorer.com",
+  ),
+  ...createSocialMetadata({
+    title: "Kaduna Explorer | Croc City",
+    description:
+      "Discover Kaduna's destinations, culture, food, events, accommodation and essential local services.",
+    path: "/",
+  }),
 };
 
 export default function RootLayout({ children }) {

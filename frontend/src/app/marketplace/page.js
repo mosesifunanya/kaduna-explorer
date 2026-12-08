@@ -2,6 +2,14 @@ import { cacheLife } from "next/cache";
 import { cookies } from "next/headers";
 import MarketplaceHomeClient from "./MarketplaceHomeClient";
 import styles from "./marketplace.module.css";
+import { createSocialMetadata } from "@/lib/socialMetadata";
+
+export const metadata = createSocialMetadata({
+  title: "Kaduna Marketplace | Local Finds. Real Connections.",
+  description:
+    "Discover products, trusted local stores and businesses across Kaduna on Kaduna Explorer Marketplace.",
+  path: "/marketplace",
+});
 
 const MARKETPLACE_API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000/api/v1"
