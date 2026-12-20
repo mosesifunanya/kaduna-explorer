@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { usePathname } from "next/navigation";
 import { apiRequest } from "@/lib/api";
 
 const AuthContext = createContext(null);
@@ -16,6 +17,41 @@ const LEGACY_AUTH_CACHE_KEY = "kaduna_explorer_user";
 const SIGNED_OUT_KEY = "kaduna_explorer_signed_out";
 const AUTH_EVENT_KEY = "kaduna_explorer_auth_event";
 const AUTH_CHANNEL_NAME = "kaduna-explorer-auth";
+const LAST_VISITED_ROUTE_KEY = "kaduna_explorer_last_visited_route";
+const SELLER_APPLICATION_CACHE_PREFIX = "kaduna_explorer_seller_application:";
+
+function getUserCacheId(user) {
+  const id = user?._id || user?.id;
+  return id ? String(id) : null;
+}
+
+function readSellerApplicationCache(userId) {
+  if (!userId) return null;
+  try {
+    const raw = window.localStorage.getItem(
+      `${SELLER_APPLICATION_CACHE_PREFIX}${userId}`,
+    );
+    if (!raw) return { found: false, application: null };
+    const cached = JSON.parse(raw);
+    return cached && Object.prototype.hasOwnProperty.call(cached, "application")
+      ? { found: true, application: cached.application }
+      : { found: false, application: null };
+  } catch {
+    return { found: false, application: null };
+  }
+}
+
+function writeSellerApplicationCache(userId, application) {
+  if (!userId) return;
+  try {
+    window.localStorage.setItem(
+      `${SELLER_APPLICATION_CACHE_PREFIX}${userId}`,
+      JSON.stringify({ application, savedAt: Date.now() }),
+    );
+  } catch {
+    // Seller status remains available in provider state for this session.
+  }
+}
 
 function clearLegacyAuthCache() {
   for (const storageName of ["localStorage", "sessionStorage"]) {
@@ -105,9 +141,14 @@ function publishAuthEvent(event) {
 }
 
 export function AuthProvider({ children }) {
+  const pathname = usePathname();
   const [user, setUser] = useState(null);
   const [authStatus, setAuthStatus] = useState("checking");
+  const [sellerApplication, setSellerApplication] = useState(null);
+  const [sellerApplicationStatus, setSellerApplicationStatus] =
+    useState("loading");
 
+  const sellerRequestVersion = useRef(0);
   const authVersion = useRef(0);
   const refreshPromiseRef = useRef(null);
   const lastAuthEventNonceRef = useRef(null);
@@ -126,6 +167,11 @@ export function AuthProvider({ children }) {
 
     setUser(updatedUser);
     setAuthStatus(updatedUser ? "authenticated" : "unauthenticated");
+    if (!updatedUser) {
+      sellerRequestVersion.current += 1;
+      setSellerApplication(null);
+      setSellerApplicationStatus("ready");
+    }
 
     if (updatedUser) {
       // Only successful login/signup/profile flows should provide a user here.
@@ -169,15 +215,23 @@ export function AuthProvider({ children }) {
         clearLegacyAuthCache();
 
         return verifiedUser;
-      } catch {
+      } catch (error) {
         if (requestVersion !== authVersion.current) return null;
 
-        // Fail closed on 401/403, network errors and server errors. Never
-        // show a previously cached profile when verification did not succeed.
-        setUser(null);
-        setAuthStatus("unauthenticated");
-        clearLegacyAuthCache();
+        // Only an explicit authentication/authorization rejection should end
+        // a confirmed session. Temporary network, timeout and server errors
+        // must not log out a user who has already been authenticated.
+        if (error?.status === 401 || error?.status === 403) {
+          setUser(null);
+          setAuthStatus("unauthenticated");
+          clearLegacyAuthCache();
+          clearLegacyCredentialCaches();
+        }
 
+        // If the initial check is temporarily unavailable, leave the status
+        // as "checking". Protected pages remain in their loading state rather
+        // than incorrectly redirecting the visitor to login. A later page
+        // restore/visibility event can retry the verification.
         return null;
       } finally {
         if (refreshPromiseRef.current === requestPromise) {
@@ -189,6 +243,92 @@ export function AuthProvider({ children }) {
     refreshPromiseRef.current = requestPromise;
     return requestPromise;
   }, []);
+
+  const refreshSellerApplication = useCallback(async () => {
+    if (authStatus !== "authenticated" || !user) return null;
+
+    const userId = getUserCacheId(user);
+    const requestVersion = ++sellerRequestVersion.current;
+
+    try {
+      const response = await apiRequest("marketplace-sellers/me", {
+        method: "GET",
+      });
+      if (requestVersion !== sellerRequestVersion.current) return null;
+
+      const application = response?.data?.application || null;
+      setSellerApplication(application);
+      setSellerApplicationStatus("ready");
+      writeSellerApplicationCache(userId, application);
+      return application;
+    } catch {
+      if (requestVersion !== sellerRequestVersion.current) return null;
+      setSellerApplicationStatus((current) =>
+        current === "ready" ? "ready" : "error",
+      );
+      return null;
+    }
+  }, [authStatus, user]);
+
+  // Seller status is shared by every header instance. Restore the last
+  // verified display value for this user, then reconcile it with the server.
+  // This cache is presentation-only and never grants seller permissions.
+  useEffect(() => {
+    if (authStatus !== "authenticated" || !user) {
+      sellerRequestVersion.current += 1;
+      setSellerApplication(null);
+      setSellerApplicationStatus(
+        authStatus === "checking" ? "loading" : "ready",
+      );
+      return undefined;
+    }
+
+    const userId = getUserCacheId(user);
+    const cachedSellerStatus = readSellerApplicationCache(userId);
+    if (cachedSellerStatus.found) {
+      setSellerApplication(cachedSellerStatus.application);
+      setSellerApplicationStatus("ready");
+    } else {
+      setSellerApplication(null);
+      setSellerApplicationStatus("loading");
+    }
+
+    void refreshSellerApplication();
+    return undefined;
+  }, [authStatus, user?._id, user?.id, refreshSellerApplication]);
+
+  // Remember the last page visited so login can return users to the exact
+  // page they were trying to access, even when a page forgets to pass returnTo.
+  useEffect(() => {
+    if (typeof window === "undefined" || !pathname) return;
+
+    const excludedRoutes = [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/resetPassword",
+    ];
+
+    if (
+      excludedRoutes.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`),
+      )
+    ) {
+      return;
+    }
+
+    const lastVisitedRoute = `${pathname}${window.location.search}${window.location.hash}`;
+
+    // Avoid storing an excessively long or malformed destination.
+    if (lastVisitedRoute.length > 2048 || !lastVisitedRoute.startsWith("/"))
+      return;
+
+    try {
+      window.sessionStorage.setItem(LAST_VISITED_ROUTE_KEY, lastVisitedRoute);
+    } catch {
+      // Login still works with its normal returnTo query parameter.
+    }
+  }, [pathname]);
 
   // Keep all tabs in sync. A remote login causes this tab to verify the
   // shared HttpOnly session; a remote logout immediately clears its identity.
@@ -207,6 +347,9 @@ export function AuthProvider({ children }) {
         clearLegacyCredentialCaches();
         setUser(null);
         setAuthStatus("unauthenticated");
+        sellerRequestVersion.current += 1;
+        setSellerApplication(null);
+        setSellerApplicationStatus("ready");
         return;
       }
 
@@ -299,6 +442,9 @@ export function AuthProvider({ children }) {
         authStatus,
         setAuthenticatedUser,
         refreshUser,
+        sellerApplication,
+        sellerApplicationStatus,
+        refreshSellerApplication,
       }}
     >
       {children}

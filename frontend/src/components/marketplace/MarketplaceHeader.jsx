@@ -207,7 +207,13 @@ export default function MarketplaceHeader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { user, authStatus, setAuthenticatedUser } = useAuth();
+  const {
+    user,
+    authStatus,
+    setAuthenticatedUser,
+    sellerApplication,
+    sellerApplicationStatus,
+  } = useAuth();
   const [theme, setTheme] = useState("light");
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState(
@@ -217,9 +223,6 @@ export default function MarketplaceHeader() {
   const [activeCategory, setActiveCategory] = useState(null);
   const [mobileCategoryOpen, setMobileCategoryOpen] = useState(null);
   const [sellerAuthPromptOpen, setSellerAuthPromptOpen] = useState(false);
-  const [sellerApplication, setSellerApplication] = useState(null);
-  const [sellerApplicationStatus, setSellerApplicationStatus] =
-    useState("loading");
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const accountRef = useRef(null);
@@ -244,45 +247,6 @@ export default function MarketplaceHeader() {
     root.style.colorScheme = initialTheme;
     setTheme(initialTheme);
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    // Do not interpret an unfinished authentication check as a new visitor.
-    if (authStatus === "checking") {
-      setSellerApplicationStatus("loading");
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (authStatus !== "authenticated") {
-      setSellerApplication(null);
-      setSellerApplicationStatus("ready");
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    // Keep the seller CTA in a loading state until the server confirms whether
-    // this account has an application. A failed request must never turn an
-    // existing seller into a misleading "Become a Seller" visitor.
-    setSellerApplicationStatus("loading");
-    apiRequest("marketplace-sellers/me", { method: "GET" })
-      .then((response) => {
-        if (cancelled) return;
-        setSellerApplication(response?.data?.application || null);
-        setSellerApplicationStatus("ready");
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setSellerApplicationStatus("error");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authStatus, user?._id, user?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -396,8 +360,6 @@ export default function MarketplaceHeader() {
     // before the request. This prevents browser Back/reload from reviving an
     // old cached profile while the server logout is in progress.
     setAuthenticatedUser(null);
-    setSellerApplication(null);
-    setSellerApplicationStatus("ready");
     setUnreadNotifications(0);
 
     try {

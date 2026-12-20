@@ -47,14 +47,6 @@ export default function LoginPage() {
   const googleInitTimerRef = useRef(null);
   const googleInitAttemptsRef = useRef(0);
 
-  useEffect(() => {
-    return () => {
-      if (googleInitTimerRef.current) {
-        window.clearTimeout(googleInitTimerRef.current);
-      }
-    };
-  }, []);
-
   // Use the existing global authentication provider.
   const { setAuthenticatedUser } = useAuth();
 
@@ -65,15 +57,35 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // Keep the initial server and client href identical.
+  const [signupHref, setSignupHref] = useState("/signup");
+
+  // Read the browser query string after hydration.
+  useEffect(() => {
+    const search = window.location.search;
+
+    if (search) {
+      setSignupHref(`/signup${search}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (googleInitTimerRef.current) {
+        window.clearTimeout(googleInitTimerRef.current);
+      }
+    };
+  }, []);
+
   // Shared post-authentication flow for email and Google login.
   async function completeLogin(user) {
     if (!user) {
       throw new Error("Unable to retrieve your account information.");
     }
 
-    // The login response now includes the complete profile fields
-    // needed by the shared authentication provider.
+    // Save authenticated user.
     setAuthenticatedUser(user);
+
     toast.success(`Welcome back${user.name ? `, ${user.name}` : ""}!`, {
       description: "You’re signed in and ready to explore Kaduna.",
     });
@@ -127,7 +139,7 @@ export default function LoginPage() {
     // Synchronize authentication and favourites.
     await notifyFavoriteAuthChanged(authenticatedUser);
 
-    // Default regular users to the public homepage.
+    // Restore the originally requested destination.
     let destination = getSafeReturnTo(requestedReturnTo, "/");
 
     if (favoriteSaveFailed) {
@@ -212,8 +224,7 @@ export default function LoginPage() {
     }
   }
 
-  // Initialize Google's official sign-in button after the SDK and
-  // its container are both ready. Retry briefly instead of requiring refresh.
+  // Initialize Google's official sign-in button.
   function initializeGoogle() {
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     const buttonContainer = googleButtonRef.current;
@@ -243,6 +254,7 @@ export default function LoginPage() {
       window.clearTimeout(googleInitTimerRef.current);
       googleInitTimerRef.current = null;
     }
+
     googleInitAttemptsRef.current = 0;
 
     buttonContainer.innerHTML = "";
@@ -284,11 +296,7 @@ export default function LoginPage() {
           <>
             New to Kaduna Explorer?{" "}
             <Link
-              href={
-                typeof window !== "undefined" && window.location.search
-                  ? `/signup${window.location.search}`
-                  : "/signup"
-              }
+              href={signupHref}
               className="font-bold text-[#087747] underline-offset-4 transition hover:text-[#103C2A] hover:underline"
             >
               Create an account
