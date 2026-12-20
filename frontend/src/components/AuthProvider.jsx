@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  Suspense,
   useCallback,
   useContext,
   useEffect,
@@ -140,8 +141,42 @@ function publishAuthEvent(event) {
   }
 }
 
-export function AuthProvider({ children }) {
+function LastVisitedRouteTracker() {
   const pathname = usePathname();
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !pathname) return;
+
+    const excludedRoutes = [
+      "/login",
+      "/signup",
+      "/forgot-password",
+      "/resetPassword",
+    ];
+
+    if (
+      excludedRoutes.some(
+        (route) => pathname === route || pathname.startsWith(`${route}/`),
+      )
+    ) {
+      return;
+    }
+
+    const lastVisitedRoute = `${pathname}${window.location.search}${window.location.hash}`;
+    if (lastVisitedRoute.length > 2048 || !lastVisitedRoute.startsWith("/"))
+      return;
+
+    try {
+      window.sessionStorage.setItem(LAST_VISITED_ROUTE_KEY, lastVisitedRoute);
+    } catch {
+      // Login still works with its normal returnTo query parameter.
+    }
+  }, [pathname]);
+
+  return null;
+}
+
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [authStatus, setAuthStatus] = useState("checking");
   const [sellerApplication, setSellerApplication] = useState(null);
@@ -297,39 +332,6 @@ export function AuthProvider({ children }) {
     return undefined;
   }, [authStatus, user?._id, user?.id, refreshSellerApplication]);
 
-  // Remember the last page visited so login can return users to the exact
-  // page they were trying to access, even when a page forgets to pass returnTo.
-  useEffect(() => {
-    if (typeof window === "undefined" || !pathname) return;
-
-    const excludedRoutes = [
-      "/login",
-      "/signup",
-      "/forgot-password",
-      "/resetPassword",
-    ];
-
-    if (
-      excludedRoutes.some(
-        (route) => pathname === route || pathname.startsWith(`${route}/`),
-      )
-    ) {
-      return;
-    }
-
-    const lastVisitedRoute = `${pathname}${window.location.search}${window.location.hash}`;
-
-    // Avoid storing an excessively long or malformed destination.
-    if (lastVisitedRoute.length > 2048 || !lastVisitedRoute.startsWith("/"))
-      return;
-
-    try {
-      window.sessionStorage.setItem(LAST_VISITED_ROUTE_KEY, lastVisitedRoute);
-    } catch {
-      // Login still works with its normal returnTo query parameter.
-    }
-  }, [pathname]);
-
   // Keep all tabs in sync. A remote login causes this tab to verify the
   // shared HttpOnly session; a remote logout immediately clears its identity.
   useEffect(() => {
@@ -447,6 +449,9 @@ export function AuthProvider({ children }) {
         refreshSellerApplication,
       }}
     >
+      <Suspense fallback={null}>
+        <LastVisitedRouteTracker />
+      </Suspense>
       {children}
     </AuthContext.Provider>
   );
