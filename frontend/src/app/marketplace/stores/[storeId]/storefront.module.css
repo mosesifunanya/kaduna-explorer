@@ -700,6 +700,15 @@
   .hero {
     border-radius: 19px;
   }
+  .banner {
+    height: auto;
+    aspect-ratio: 3 / 1;
+    background: #f8f8f2;
+  }
+  .banner > :global(img) {
+    object-fit: contain;
+    object-position: center;
+  }
   .identity {
     align-items: center;
     gap: 12px;

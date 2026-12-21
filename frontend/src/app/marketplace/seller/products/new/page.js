@@ -225,6 +225,7 @@ export default function NewMarketplaceProductPage() {
   const { authStatus } = useAuth();
   const [form, setForm] = useState(initial);
   const [files, setFiles] = useState([]);
+  const [productWatermarkEnabled, setProductWatermarkEnabled] = useState(false);
   const [coverIndex, setCoverIndex] = useState(0);
   const [lightboxIndex, setLightboxIndex] = useState(-1);
   const touchStartX = useRef(null);
@@ -494,8 +495,12 @@ export default function NewMarketplaceProductPage() {
       return showFormError("Choose a product category.", "Choose a category");
     setSaving(true);
     try {
+      const selectedStore = storeProfiles.find(
+        (store) => String(store._id) === String(selectedStoreId),
+      );
       const images = await uploadImagesDirectly(files, {
         folder: "kaduna-explorer/marketplace/products",
+        watermarkText: productWatermarkEnabled ? selectedStore?.name || "" : "",
       });
       const payload = {
         ...form,
@@ -721,6 +726,22 @@ export default function NewMarketplaceProductPage() {
                 <span>
                   or browse your device · JPG, PNG, WebP or AVIF ·{" "}
                   {files.length}/{maxImagesForProduct} available slots selected
+                </span>
+              </label>
+              <label className={styles.watermarkOption}>
+                <input
+                  type="checkbox"
+                  checked={productWatermarkEnabled}
+                  onChange={(event) =>
+                    setProductWatermarkEnabled(event.target.checked)
+                  }
+                />
+                <span>
+                  <strong>Add my store name as a watermark</strong>
+                  <small>
+                    Apply a subtle watermark to the product photos you're
+                    uploading.
+                  </small>
                 </span>
               </label>
               {previews.length > 0 && (

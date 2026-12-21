@@ -43,6 +43,7 @@ function EditMarketplaceProductPageContent() {
   const [product, setProduct] = useState(null);
   const [categories, setCategories] = useState([]);
   const [gallery, setGallery] = useState([]);
+  const [productWatermarkEnabled, setProductWatermarkEnabled] = useState(false);
   const [coverPhotoKey, setCoverPhotoKey] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -282,6 +283,11 @@ function EditMarketplaceProductPageContent() {
           newItems.map((item) => item.file),
           {
             folder: "kaduna-explorer/marketplace/products",
+            watermarkText: productWatermarkEnabled
+              ? storeProfiles.find(
+                  (store) => String(store._id) === String(selectedStoreId),
+                )?.name || ""
+              : "",
           },
         );
       }
@@ -468,6 +474,21 @@ function EditMarketplaceProductPageContent() {
                     : "Changes save with your product"}
                 </span>
               </div>
+              <label className={styles.watermarkOption}>
+                <input
+                  type="checkbox"
+                  checked={productWatermarkEnabled}
+                  onChange={(event) =>
+                    setProductWatermarkEnabled(event.target.checked)
+                  }
+                />
+                <span>
+                  <strong>Add my store name as a watermark</strong>
+                  <small>
+                    Apply a subtle watermark to newly added product photos.
+                  </small>
+                </span>
+              </label>
               <p className={styles.galleryHint}>
                 Your subscription supports {perProductLimit} images per product
                 and {totalLimit} Marketplace images across your account, with a{" "}

@@ -245,7 +245,8 @@
   background: #eef1e9;
 }
 .photo img {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 8px;
 }
 .coverPhoto {
   border-color: #c49b3c;
@@ -1028,7 +1029,8 @@
   cursor: zoom-in;
 }
 .previewImage :global(img) {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 8px;
 }
 .lightbox {
   position: fixed;
@@ -1108,4 +1110,59 @@
   border-color: #66562e;
   color: #ead89f;
   background: #302b1c;
+}
+
+.watermarkOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px 13px;
+  border: 1px solid #e4eae1;
+  border-radius: 13px;
+  background: #fbfcf8;
+  color: #304b39;
+  cursor: pointer;
+}
+.watermarkOption input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #315d43;
+}
+.watermarkOption span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.watermarkOption strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.watermarkOption small {
+  color: #778278;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+@media (max-width: 600px) {
+  .cardHeading h2 {
+    font-size: 18px;
+    line-height: 1.2;
+  }
+  .cardHeading p,
+  .helper,
+  .galleryHint {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .watermarkOption strong {
+    font-size: 12px;
+  }
+  .watermarkOption small {
+    font-size: 10px;
+  }
 }

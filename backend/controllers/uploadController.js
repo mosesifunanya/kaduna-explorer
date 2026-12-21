@@ -121,6 +121,7 @@ exports.createSignedUpload = catchAsync(async (req, res, next) => {
     folder: uploadFolder,
     public_id: publicId,
     timestamp,
+    type: uploadType,
     overwrite: false,
   };
   const signature = cloudinary.utils.api_sign_request(

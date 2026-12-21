@@ -265,11 +265,10 @@ function SectionHeading({ eyebrow, title, description, href, linkLabel }) {
 
 export default function DashboardPage() {
   const reduceMotion = useReducedMotion();
-  const { user, authStatus } = useAuth();
+  const { user, authStatus, sellerApplication } = useAuth();
 
   const [trips, setTrips] = useState([]);
   const [favorites, setFavorites] = useState([]);
-  const [sellerApplication, setSellerApplication] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -286,7 +285,6 @@ export default function DashboardPage() {
     if (authStatus !== "authenticated") {
       setTrips([]);
       setFavorites([]);
-      setSellerApplication(null);
       setLoading(false);
       setError("");
       return;
@@ -298,10 +296,9 @@ export default function DashboardPage() {
     const results = await Promise.allSettled([
       apiRequest("/trips"),
       apiRequest("/favorites"),
-      apiRequest("marketplace-sellers/me"),
     ]);
 
-    const [tripsResult, favoritesResult, sellerResult] = results;
+    const [tripsResult, favoritesResult] = results;
 
     let failedRequests = 0;
 
@@ -319,12 +316,6 @@ export default function DashboardPage() {
     } else {
       setFavorites([]);
       failedRequests += 1;
-    }
-
-    if (sellerResult.status === "fulfilled") {
-      setSellerApplication(sellerResult.value?.data?.application || null);
-    } else {
-      setSellerApplication(null);
     }
 
     if (failedRequests === 2) {
@@ -438,7 +429,7 @@ export default function DashboardPage() {
                 <div className="min-h-[76px] w-full pl-[96px] sm:min-h-[88px] sm:pl-[108px]">
                   <div className="min-w-0 pt-0">
                     <p className="break-words text-lg font-semibold leading-tight tracking-tight text-[#183B2A] sm:text-2xl">
-                      {loading
+                      {authStatus === "checking"
                         ? "Loading profile..."
                         : user?.name || "Your Kaduna Explorer profile"}
                     </p>

@@ -109,6 +109,7 @@ export default function SellerStoreProfilePage() {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
   const [galleryFiles, setGalleryFiles] = useState([]);
+  const [galleryWatermarkEnabled, setGalleryWatermarkEnabled] = useState(false);
   const [galleryPreviews, setGalleryPreviews] = useState([]);
   const [previewImage, setPreviewImage] = useState(null);
 
@@ -492,6 +493,9 @@ export default function SellerStoreProfilePage() {
       uploaded = await uploadImagesDirectly(galleryFiles, {
         folder: "kaduna-explorer/marketplace/stores",
         concurrency: 3,
+        watermarkText: galleryWatermarkEnabled
+          ? draft.name || activeStore?.name || ""
+          : "",
       });
       const nextGallery = [...draft.gallery, ...uploaded];
       const response = await apiRequest(
@@ -888,6 +892,21 @@ export default function SellerStoreProfilePage() {
                   ? `${galleryFiles.length} selected · remove any you don't want`
                   : `${galleryRemaining} image slots remaining`}
               </span>
+              <label className={styles.watermarkOption}>
+                <input
+                  type="checkbox"
+                  checked={galleryWatermarkEnabled}
+                  onChange={(event) =>
+                    setGalleryWatermarkEnabled(event.target.checked)
+                  }
+                />
+                <span>
+                  <strong>Add my store name as a watermark</strong>
+                  <small>
+                    Apply a subtle watermark to the selected gallery images.
+                  </small>
+                </span>
+              </label>
               <button
                 type="button"
                 onClick={uploadGallery}

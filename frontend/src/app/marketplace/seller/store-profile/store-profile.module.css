@@ -333,7 +333,8 @@
   background: #edf2e9;
 }
 .galleryImage :global(img) {
-  object-fit: cover;
+  object-fit: contain;
+  padding: 8px;
 }
 .galleryImage button {
   position: absolute;
@@ -2399,5 +2400,117 @@
   }
   .socialEditor .contactHeading p {
     font-size: 10.5px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cardHeading h2 {
+    font-size: clamp(20px, 5.5vw, 24px);
+    line-height: 1.2;
+  }
+
+  .cardHeading p {
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .form label {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  .form input,
+  .form select,
+  .form textarea {
+    font-size: 14px;
+    line-height: 1.45;
+  }
+
+  .form textarea {
+    min-height: 104px;
+  }
+
+  .form label small {
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .watermarkOption strong {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  .watermarkOption small {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}
+
+.watermarkOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  margin: 12px 0;
+  padding: 12px 13px;
+  border: 1px solid #e4eae1;
+  border-radius: 13px;
+  background: #fbfcf8;
+  color: #304b39;
+  cursor: pointer;
+}
+.watermarkOption input {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: #315d43;
+}
+.watermarkOption span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.watermarkOption strong {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.watermarkOption small {
+  color: #778278;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+@media (max-width: 480px) {
+  .cardHeading h2,
+  .extraCard h2 {
+    font-size: clamp(17px, 4.7vw, 19px);
+    line-height: 1.2;
+  }
+  .cardHeading p,
+  .extraCard p,
+  .brandingNote {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  .form label,
+  .contactInput {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .form input,
+  .form select,
+  .form textarea,
+  .contactInput input {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.45;
+  }
+  .watermarkOption strong {
+    font-size: 12px;
+  }
+  .watermarkOption small {
+    font-size: 10px;
   }
 }

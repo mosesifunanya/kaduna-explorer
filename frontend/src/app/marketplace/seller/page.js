@@ -1167,7 +1167,7 @@ export default function MarketplaceSellerDashboardPage() {
                       key={product._id}
                       className="group overflow-hidden rounded-2xl border border-[#E5EAE2] bg-[#FCFDF9] transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(24,59,42,.08)]"
                     >
-                      <div className="relative aspect-[1.45] overflow-hidden bg-[#EDF1E8]">
+                      <div className="relative aspect-square overflow-hidden bg-[#F4F5EF]">
                         {product.images?.[product.coverImage] ? (
                           <OptimizedImage
                             src={product.images[product.coverImage].url}
@@ -1177,7 +1177,7 @@ export default function MarketplaceSellerDashboardPage() {
                             }
                             fill
                             sizes="(max-width:640px) 90vw, 360px"
-                            className="object-cover transition duration-500 group-hover:scale-105"
+                            className="object-contain p-3 sm:p-4 transition duration-500"
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center text-[#78927A]">
@@ -1191,15 +1191,15 @@ export default function MarketplaceSellerDashboardPage() {
                           )}
                         </span>
                       </div>
-                      <div className="p-4">
+                      <div className="p-3 sm:p-4">
                         <p className="text-[9px] font-black uppercase tracking-[.13em] text-[#A1843D]">
                           {product.category}
                         </p>
-                        <h3 className="mt-1 line-clamp-1 text-sm font-extrabold text-[#294635]">
+                        <h3 className="mt-1 line-clamp-2 text-[13px] leading-5 font-extrabold text-[#294635] sm:text-sm">
                           {product.name}
                         </h3>
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <strong className="text-sm text-[#20372D]">
+                          <strong className="text-[13px] text-[#20372D] sm:text-sm">
                             ₦
                             {Number(
                               product.discountPrice ?? product.price,

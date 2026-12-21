@@ -1,16 +1,45 @@
 import { apiRequest } from "@/lib/api";
 
-const CLOUDINARY_UPLOAD_ENDPOINT = (cloudName, deliveryType = "upload") => {
-  const endpointType =
-    deliveryType === "authenticated" ? "authenticated" : "upload";
-  return `https://api.cloudinary.com/v1_1/${cloudName}/image/${endpointType}`;
-};
+const CLOUDINARY_UPLOAD_ENDPOINT = (cloudName) =>
+  `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`;
 
 const MAX_ORIGINAL_IMAGE_SIZE_MB = 50;
 const MAX_IMAGE_DIMENSION = 3000;
 const WEBP_QUALITY = 0.9;
 
-async function compressImageBeforeUpload(file) {
+function drawStoreWatermark(context, width, height, storeName) {
+  const label = String(storeName || "")
+    .trim()
+    .slice(0, 100);
+  if (!label) return;
+
+  const fontSize = Math.max(
+    24,
+    Math.min(180, Math.round(Math.min(width, height) * 0.075)),
+  );
+  context.save();
+  context.translate(width / 2, height / 2);
+  context.rotate(-Math.PI / 7);
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.font = `600 ${fontSize}px Georgia, "Times New Roman", serif`;
+  context.shadowColor = "rgba(0, 0, 0, 0.32)";
+  context.shadowBlur = Math.max(2, Math.round(fontSize * 0.08));
+  context.shadowOffsetX = 1;
+  context.shadowOffsetY = 1;
+  context.globalAlpha = 0.2;
+  context.fillStyle = "#FFFFFF";
+  const maxWidth = width * 0.82;
+  let fittedSize = fontSize;
+  while (context.measureText(label).width > maxWidth && fittedSize > 18) {
+    fittedSize -= 2;
+    context.font = `600 ${fittedSize}px Georgia, "Times New Roman", serif`;
+  }
+  context.fillText(label, 0, 0);
+  context.restore();
+}
+
+async function compressImageBeforeUpload(file, watermarkText = "") {
   if (!(file instanceof File))
     throw new Error("Please select a valid image file.");
   if (file.size > MAX_ORIGINAL_IMAGE_SIZE_MB * 1024 * 1024) {
@@ -42,13 +71,15 @@ async function compressImageBeforeUpload(file) {
     context.imageSmoothingEnabled = true;
     context.imageSmoothingQuality = "high";
     context.drawImage(bitmap, 0, 0, width, height);
+    if (watermarkText)
+      drawStoreWatermark(context, width, height, watermarkText);
     const blob = await new Promise((resolve) =>
       canvas.toBlob(resolve, "image/webp", WEBP_QUALITY),
     );
     if (!blob)
       throw new Error("Image compression failed. Please try another image.");
     // Keep the original when conversion would increase size; never store an unnecessarily larger derivative.
-    if (blob.size >= file.size && scale === 1) return file;
+    if (!watermarkText && blob.size >= file.size && scale === 1) return file;
     const baseName = file.name.replace(/\.[^.]+$/, "") || "image";
     return new File([blob], `${baseName}.webp`, {
       type: "image/webp",
@@ -78,14 +109,9 @@ function uploadToCloudinary(file, signature, onProgress) {
     body.append("folder", signature.folder);
     body.append("public_id", signature.publicId);
     body.append("overwrite", "false");
-    // For direct REST uploads, Cloudinary expects the delivery type in the
-    // endpoint path (image/upload or image/authenticated), not in FormData.
-    // The backend signs only the actual form parameters below.
+    body.append("type", signature.type || "upload");
 
-    xhr.open(
-      "POST",
-      CLOUDINARY_UPLOAD_ENDPOINT(signature.cloudName, signature.type),
-    );
+    xhr.open("POST", CLOUDINARY_UPLOAD_ENDPOINT(signature.cloudName));
     xhr.responseType = "json";
 
     xhr.upload.onprogress = (event) => {
@@ -140,7 +166,13 @@ function uploadToCloudinary(file, signature, onProgress) {
  */
 export async function uploadImagesDirectly(
   files,
-  { folder, onFileProgress, concurrency = 3, uploadType = "upload" } = {},
+  {
+    folder,
+    onFileProgress,
+    concurrency = 3,
+    uploadType = "upload",
+    watermarkText = "",
+  } = {},
 ) {
   const selectedFiles = Array.from(files || []);
   if (!selectedFiles.length) return [];
@@ -152,7 +184,7 @@ export async function uploadImagesDirectly(
         `${file.name}: upload JPG, PNG, WebP or AVIF images only.`,
       );
     }
-    preparedFiles.push(await compressImageBeforeUpload(file));
+    preparedFiles.push(await compressImageBeforeUpload(file, watermarkText));
   }
 
   const results = new Array(preparedFiles.length);

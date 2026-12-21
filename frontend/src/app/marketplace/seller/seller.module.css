@@ -1103,3 +1103,422 @@
     padding-inline: 10px;
   }
 }
+
+@media (min-width: 1025px) {
+  .studioPage {
+    padding-inline: clamp(22px, 3vw, 42px);
+  }
+
+  .studioPage > [data-marketplace-reveal-root] {
+    width: 100%;
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+
+  .studioPage [id="overview"] > .grid > *,
+  .studioPage [id="products"] > .grid > *,
+  .studioPage [id="insights"],
+  .studioPage [id="reviews"],
+  .studioPage [id="subscription"],
+  .studioPage [id="shop"] > * {
+    min-width: 0;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  .studioPage [id="overview"] > .mb-4 {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .studioPage [id="overview"] > .mb-4 > span {
+    max-width: 100%;
+    line-height: 1.5;
+  }
+
+  .studioPage [id="insights"] svg {
+    max-width: 100%;
+  }
+
+  .studioPage [id="shop"] > * {
+    width: 100%;
+  }
+}
+
+@media (max-width: 700px) {
+  .studioPage h2 {
+    overflow-wrap: anywhere;
+  }
+
+  .studioPage button,
+  .studioPage a {
+    max-width: 100%;
+  }
+
+  .studioPage [id="overview"] > .grid > * strong {
+    overflow-wrap: anywhere;
+    font-size: clamp(20px, 6vw, 28px);
+  }
+
+  .studioPage [id="products"] article {
+    min-width: 0;
+  }
+
+  .studioPage [id="products"] article p,
+  .studioPage [id="products"] article h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 380px) {
+  .studioPage [id="overview"] > .grid > * {
+    padding: 10px;
+  }
+
+  .studioPage [id="overview"] > .grid > * span {
+    overflow-wrap: anywhere;
+  }
+
+  .studioPage [id="products"] > .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .studioPage {
+    padding: 14px 12px 38px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header {
+    margin-bottom: 18px;
+    gap: 12px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header h1 {
+    margin-top: 7px;
+    font-size: clamp(23px, 6.4vw, 28px);
+    line-height: 1.12;
+    letter-spacing: -0.045em;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header p {
+    max-width: 34rem;
+    margin-top: 7px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header > div:last-child {
+    gap: 8px;
+  }
+
+  .studioPage
+    > [data-marketplace-reveal-root]
+    > header
+    > div:last-child
+    > :where(a, button) {
+    min-height: 42px;
+    font-size: 11px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section {
+    padding: 17px;
+    border-radius: 20px;
+  }
+
+  .studioPage
+    > [data-marketplace-reveal-root]
+    > header
+    + section
+    > .relative.z-10 {
+    gap: 17px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section h2 {
+    margin-top: 13px;
+    font-size: clamp(23px, 6.5vw, 28px);
+    line-height: 1.12;
+    letter-spacing: -0.04em;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section p {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section .mt-5 {
+    margin-top: 12px;
+  }
+
+  .studioPage
+    > [data-marketplace-reveal-root]
+    > header
+    + section
+    .relative.mx-auto {
+    max-width: none;
+  }
+
+  .studioPage
+    > [data-marketplace-reveal-root]
+    > header
+    + section
+    .relative.mx-auto
+    > .relative.h-40 {
+    height: 142px;
+  }
+
+  .studioPage
+    > [data-marketplace-reveal-root]
+    > header
+    + section
+    .relative.mx-auto
+    > .flex.h-40 {
+    height: 142px;
+  }
+
+  .studioPage nav[aria-label="Seller workspace sections"] {
+    top: var(--marketplace-header-height, 76px);
+    margin-top: 12px;
+    padding-top: 9px;
+    padding-bottom: 9px;
+    gap: 6px;
+  }
+
+  .studioPage nav[aria-label="Seller workspace sections"] a {
+    padding: 8px 12px;
+    font-size: 10px;
+  }
+
+  .studioPage #overview {
+    padding-top: 17px;
+  }
+
+  .studioPage #overview > .mb-4 {
+    display: flex;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 12px;
+  }
+
+  .studioPage #overview > .mb-4 h2 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .studioPage #overview > .mb-4 > span {
+    max-width: 100%;
+    font-size: 10px;
+    line-height: 1.45;
+  }
+
+  .studioPage #overview > .grid {
+    gap: 9px;
+  }
+
+  .studioPage #overview > .grid > article {
+    padding: 12px;
+    border-radius: 16px;
+  }
+
+  .studioPage #overview > .grid > article > div:first-child > span:first-child {
+    font-size: 10px;
+    line-height: 1.35;
+  }
+
+  .studioPage #overview > .grid > article > div:first-child > span:last-child {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+
+  .studioPage #overview > .grid > article strong {
+    margin-top: 11px;
+    font-size: 24px;
+    line-height: 1.1;
+  }
+
+  .studioPage #overview > .grid > article p {
+    margin-top: 4px;
+    font-size: 9px;
+    line-height: 1.45;
+  }
+
+  .studioPage section.mt-7.grid {
+    margin-top: 17px;
+    gap: 12px;
+  }
+
+  .studioPage #insights,
+  .studioPage #reviews,
+  .studioPage #products,
+  .studioPage #subscription,
+  .studioPage #shop > article {
+    padding: 14px;
+    border-radius: 18px;
+  }
+
+  .studioPage #insights h2,
+  .studioPage #reviews h2,
+  .studioPage #products h2,
+  .studioPage #shop h2,
+  .studioPage #subscription h2 {
+    font-size: 21px;
+    line-height: 1.2;
+  }
+
+  .studioPage #insights > div:first-child p,
+  .studioPage #products > div:first-child p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .studioPage #insights .mt-6 {
+    margin-top: 13px;
+  }
+
+  .studioPage #insights .grid.grid-cols-2 > div,
+  .studioPage #subscription .grid > div {
+    padding: 11px;
+  }
+
+  .studioPage #insights .grid.grid-cols-2 strong {
+    margin-top: 6px;
+    font-size: 20px;
+  }
+
+  .studioPage #reviews .mt-5 {
+    margin-top: 12px;
+  }
+
+  .studioPage #reviews .min-h-32 {
+    min-height: 112px;
+    padding: 14px;
+  }
+
+  .studioPage #reviews .min-h-32 h3 {
+    margin-top: 8px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .studioPage #reviews .min-h-32 p {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .studioPage #products,
+  .studioPage #shop,
+  .studioPage #subscription {
+    margin-top: 14px;
+  }
+
+  .studioPage #shop dl {
+    margin-top: 13px;
+    gap: 0;
+  }
+
+  .studioPage #shop dl > div {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .studioPage #shop dl dt {
+    font-size: 9px;
+  }
+
+  .studioPage #shop dl dd {
+    margin-top: 3px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .studioPage #shop article > div:last-child {
+    margin-top: 12px;
+  }
+
+  .studioPage #subscription > div.mt-5 {
+    margin-top: 13px;
+    padding: 12px;
+  }
+
+  .studioPage #subscription .mt-4.border-t {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .studioPage .supportCard {
+    margin-top: 14px;
+    padding: 14px;
+  }
+
+  .studioPage .supportIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .studioPage .supportTitle {
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .studioPage .supportText {
+    font-size: 10px;
+    line-height: 1.55;
+  }
+
+  .studioPage .supportLink {
+    min-height: 40px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .studioPage {
+    padding-inline: 10px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section {
+    padding: 14px;
+  }
+
+  .studioPage #overview > .grid > article {
+    padding: 10px;
+  }
+
+  .studioPage #overview > .grid > article strong {
+    font-size: 22px;
+  }
+
+  .studioPage #insights,
+  .studioPage #reviews,
+  .studioPage #products,
+  .studioPage #subscription,
+  .studioPage #shop > article {
+    padding: 12px;
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  .studioPage > [data-marketplace-reveal-root] > header h1 {
+    font-size: clamp(27px, 4vw, 34px);
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section {
+    padding: 25px;
+  }
+
+  .studioPage > [data-marketplace-reveal-root] > header + section h2 {
+    font-size: clamp(27px, 4vw, 36px);
+  }
+
+  .studioPage #overview > .mb-4 {
+    gap: 6px;
+  }
+
+  .studioPage #overview > .mb-4 h2 {
+    font-size: 25px;
+  }
+}
